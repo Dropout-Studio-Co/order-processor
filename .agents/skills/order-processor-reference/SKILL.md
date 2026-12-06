@@ -171,7 +171,7 @@ copilot-sidebar.svelte --> chat-client.sendMessage()
   that mixes a custom size with a color, use the DS `cn` or the size is **silently dropped**.
 - **Hybrid UI**: shadcn-svelte primitives still live in `src/lib/components/ui/` (button, dialog,
   table, tooltip, input…) and coexist with the DS — both valid; prefer DS tokens/primitives for new
-  surfaces. Propagation playbook: `~/Desktop/mind-palace/playbooks/implement-dropout-ds.md`.
+  surfaces. Propagation playbook: `~/Desktop/projects/mind-palace/playbooks/implement-dropout-ds.md`.
 
 ### Motion
 
