@@ -4,6 +4,7 @@
  * and concrete — the model leans on them to pick the right tool and shape args.
  */
 import type { ToolCatalogEntry, ToolName } from "./types";
+import { INVOICE_SOURCES } from "#lib/types/index.js";
 
 const CELL_COLUMNS = [
     "Name",
@@ -41,7 +42,7 @@ export const TOOLS_CATALOG: ToolCatalogEntry[] = [
     {
         name: "getRows",
         description:
-            "Read-only. Return full row data so you can reason about specific orders. Pass `indexes` to fetch specific rows, or `query` to filter by a substring match on Name/Address/Phone/Note. With no args, returns all rows (capped).",
+            "Read-only. Return full row data so you can reason about specific orders. Pass `indexes` to fetch specific rows, or `query` to filter by a substring match on Invoice/Name/Address/Phone/Note. With no args, returns all rows (capped).",
         parameters: {
             type: "object",
             properties: {
@@ -146,7 +147,7 @@ export const TOOLS_CATALOG: ToolCatalogEntry[] = [
     {
         name: "updateBrandSettings",
         description:
-            "Update the user's saved brand settings — Contact Name, Contact Phone, and SteadFast Merchant ID. Call this WHENEVER the user asks to set or change any of these directly (e.g. 'set my merchant ID to 123456', 'my contact phone is 01700000000', 'change the contact name to Acme') as well as when onboarding settings from a pasted SteadFast email. Persisted to the account.",
+            "Update the user's saved brand settings — Contact Name, Contact Phone, SteadFast Merchant ID, and Invoice Source. Call this WHENEVER the user asks to set or change any of these directly (e.g. 'set my merchant ID to 123456', 'my contact phone is 01700000000', 'change the contact name to Acme', 'use Shopify order numbers as the invoice') as well as when onboarding settings from a pasted SteadFast email. Persisted to the account.",
         parameters: {
             type: "object",
             properties: {
@@ -155,7 +156,13 @@ export const TOOLS_CATALOG: ToolCatalogEntry[] = [
                     properties: {
                         contactName: { type: "string" },
                         contactPhone: { type: "string" },
-                        merchantId: { type: "string" }
+                        merchantId: { type: "string" },
+                        invoiceSource: {
+                            type: "string",
+                            enum: [...INVOICE_SOURCES],
+                            description:
+                                "merchant_id uses the saved Merchant ID for every order; shopify_order_id uses each order's Shopify number."
+                        }
                     }
                 }
             },
@@ -165,7 +172,7 @@ export const TOOLS_CATALOG: ToolCatalogEntry[] = [
     {
         name: "proposeCsvColumnMapping",
         description:
-            "When an uploaded CSV was not auto-recognized, the raw headers and sample rows appear in CURRENT STATE. Inspect them and emit a column mapping: 0-based indexes for Name, Address (one or more columns joined together), Phone, Amount, and Note (or null), plus skipFirst/skipLast — how many header/summary rows to trim. The user confirms before it loads.",
+            "When an uploaded CSV was not auto-recognized, the raw headers and sample rows appear in CURRENT STATE. Inspect them and emit a column mapping: 0-based indexes for Name, Address (one or more columns joined together), Phone, Amount, Note (or null), Invoice (the Shopify/order-number column, or null), plus skipFirst/skipLast — how many header/summary rows to trim. The user confirms before it loads.",
         parameters: {
             type: "object",
             properties: {
@@ -174,6 +181,10 @@ export const TOOLS_CATALOG: ToolCatalogEntry[] = [
                 phoneIndex: { type: "number" },
                 amountIndex: { type: "number" },
                 noteIndex: { type: "number", description: "Column index, or null if none." },
+                invoiceIndex: {
+                    type: "number",
+                    description: "Column index holding the Shopify order number, or null if none."
+                },
                 skipFirst: { type: "number" },
                 skipLast: { type: "number" }
             },

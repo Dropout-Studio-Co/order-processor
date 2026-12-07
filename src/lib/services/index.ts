@@ -1,1 +1,2 @@
-export { processOrders } from "./courier-service";
+export { processOrders, processOrdersWithOrderIds } from "./courier-service";
+export { normalizeShopifyOrderId } from "./data-processing";

@@ -1,3 +1,5 @@
+import type { InvoiceSource } from "#lib/types/index.js";
+
 export type CellColumn =
     | "Name"
     | "Address"
@@ -46,6 +48,46 @@ export const PER_ROW_COLUMNS: readonly ColumnDescriptor[] = STEADFAST_COLUMNS.fi
 export const BATCH_CONSTANT_COLUMNS: readonly ColumnDescriptor[] = STEADFAST_COLUMNS.filter(
     (column) => column.kind === "batch-constant"
 );
+
+// Shopify order-id mode promotes Invoice to a required per-row column (each
+// order carries its own Shopify number) and drops it from the batch constants.
+const INVOICE_PER_ROW_COLUMN: ColumnDescriptor = {
+    key: "Invoice",
+    kind: "per-row",
+    inputmode: "text",
+    required: true,
+    multiline: false
+};
+
+const SHOPIFY_ORDER_ID_PER_ROW_COLUMNS: readonly ColumnDescriptor[] = [INVOICE_PER_ROW_COLUMN, ...PER_ROW_COLUMNS];
+
+const SHOPIFY_ORDER_ID_BATCH_COLUMNS: readonly ColumnDescriptor[] = BATCH_CONSTANT_COLUMNS.filter(
+    (column) => column.key !== "Invoice"
+);
+
+/**
+ * Columns the editor grid renders. `merchant_id` keeps the exact existing
+ * shapes; `shopify_order_id` puts Invoice first and treats it as per-row.
+ */
+export const getVisibleColumns = (
+    invoiceSource: InvoiceSource,
+    showBatchColumns: boolean
+): readonly ColumnDescriptor[] => {
+    if (invoiceSource === "shopify_order_id") {
+        return showBatchColumns
+            ? [...SHOPIFY_ORDER_ID_PER_ROW_COLUMNS, ...SHOPIFY_ORDER_ID_BATCH_COLUMNS]
+            : SHOPIFY_ORDER_ID_PER_ROW_COLUMNS;
+    }
+    return showBatchColumns ? STEADFAST_COLUMNS : PER_ROW_COLUMNS;
+};
+
+/**
+ * Columns shown in the batch-defaults strip. Shopify order-id mode omits
+ * Invoice — its value is per-row, so a batch default would mislead users and
+ * flag every distinct order id as an override.
+ */
+export const getBatchDefaultColumns = (invoiceSource: InvoiceSource): readonly ColumnDescriptor[] =>
+    invoiceSource === "shopify_order_id" ? SHOPIFY_ORDER_ID_BATCH_COLUMNS : BATCH_CONSTANT_COLUMNS;
 
 // Plain object shape (not Map) so $state can wrap it and spread copies are cheap.
 // Editor seeds rows from these at mount and on Add-row.

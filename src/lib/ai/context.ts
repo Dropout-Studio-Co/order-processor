@@ -4,6 +4,7 @@
  * stay under the model context limit; the model uses getRows() to inspect more.
  */
 import type { BrandSettingsState } from "#lib/types/index.js";
+import { DEFAULT_INVOICE_SOURCE } from "#lib/types/index.js";
 import type { EditorController, RawCsv } from "./types";
 
 const MAX_LISTED_ROWS = 60;
@@ -30,17 +31,16 @@ export const projectBatchState = (
     rawCsv: RawCsv | null = null,
     undoAvailable = false
 ): string => {
-    const brandLine = `Brand settings: contactName=${brand.contactName ?? "(unset)"}, contactPhone=${brand.contactPhone ?? "(unset)"}, merchantId=${brand.merchantId ?? "(unset)"}.`;
+    const invoiceSource = brand.invoiceSource ?? DEFAULT_INVOICE_SOURCE;
+    const brandLine = `Brand settings: contactName=${brand.contactName ?? "(unset)"}, contactPhone=${brand.contactPhone ?? "(unset)"}, merchantId=${brand.merchantId ?? "(unset)"}, invoiceSource=${invoiceSource}.`;
     const rawSuffix = rawCsv ? renderRawCsv(rawCsv) : "";
 
     if (!editor) {
-        return (
-            [
-                "No CSV batch is loaded — the output editor is not open.",
-                brandLine,
-                "Grid tools (editCells, addRows, etc.) cannot run yet. Guide the user to pick a courier, set a Merchant ID if it is unset, and upload a Shopify order CSV."
-            ].join("\n") + rawSuffix
-        );
+        const guidance =
+            invoiceSource === "shopify_order_id"
+                ? "Grid tools (editCells, addRows, etc.) cannot run yet. Guide the user to pick a courier and upload a Shopify order CSV. Invoice Source is set to Shopify Order ID, so each order's Shopify number is used as the invoice and no Merchant ID is required."
+                : "Grid tools (editCells, addRows, etc.) cannot run yet. Guide the user to pick a courier, set a Merchant ID if it is unset, and upload a Shopify order CSV.";
+        return ["No CSV batch is loaded — the output editor is not open.", brandLine, guidance].join("\n") + rawSuffix;
     }
 
     const rows = editor.getRows();
@@ -66,9 +66,11 @@ export const projectBatchState = (
 
     const lines: string[] = [];
     lines.push(`Batch: ${rows.length} row${rows.length === 1 ? "" : "s"}, output file "${editor.getFileName()}".`);
-    lines.push(
-        `Batch defaults: Invoice="${defaults.Invoice}", Contact Name="${defaults["Contact Name"]}", Contact Phone="${defaults["Contact Phone"]}", Delivery Type="${defaults["Delivery Type"]}", Lot="${defaults.Lot}".`
-    );
+    const showInvoice = invoiceSource === "shopify_order_id";
+    const defaultsLine = showInvoice
+        ? `Batch defaults: Contact Name="${defaults["Contact Name"]}", Contact Phone="${defaults["Contact Phone"]}", Delivery Type="${defaults["Delivery Type"]}", Lot="${defaults.Lot}".`
+        : `Batch defaults: Invoice="${defaults.Invoice}", Contact Name="${defaults["Contact Name"]}", Contact Phone="${defaults["Contact Phone"]}", Delivery Type="${defaults["Delivery Type"]}", Lot="${defaults.Lot}".`;
+    lines.push(defaultsLine);
     lines.push(brandLine);
     lines.push(
         `Totals: Amount sum=${total}, ${collectCount} row(s) with a collection amount, ${rows.length - collectCount} with amount 0 or blank.`
@@ -83,7 +85,11 @@ export const projectBatchState = (
         return lines.join("\n") + rawSuffix;
     }
 
-    lines.push("Rows (index · Name · Phone · Amount · Address · Note · warnings):");
+    lines.push(
+        showInvoice
+            ? "Rows (index · Invoice · Name · Phone · Amount · Address · Note · warnings):"
+            : "Rows (index · Name · Phone · Amount · Address · Note · warnings):"
+    );
     const shown = Math.min(rows.length, MAX_LISTED_ROWS);
     for (let i = 0; i < shown; i++) {
         const row = rows[i];
@@ -91,8 +97,9 @@ export const projectBatchState = (
         const codes = warningsByRow.get(i);
         const note = row.Note ? truncate(row.Note, 30) : "—";
         const warnText = codes ? ` · ⚠ ${codes.join(",")}` : "";
+        const invoiceText = showInvoice ? ` · invoice: ${row.Invoice || "(empty)"}` : "";
         lines.push(
-            `  ${i} · ${row.Name || "(empty)"} · ${row.Phone || "(empty)"} · ${row.Amount || "(empty)"} · ${truncate(row.Address || "(empty)", 50)} · ${note}${warnText}`
+            `  ${i}${invoiceText} · ${row.Name || "(empty)"} · ${row.Phone || "(empty)"} · ${row.Amount || "(empty)"} · ${truncate(row.Address || "(empty)", 50)} · ${note}${warnText}`
         );
     }
     if (rows.length > shown) {

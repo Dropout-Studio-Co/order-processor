@@ -12,6 +12,7 @@
     import { untrack } from "svelte";
     import { SvelteSet, SvelteMap } from "svelte/reactivity";
     import type { SteadFastOrder } from "#lib/types/index.js";
+    import type { InvoiceSource } from "#lib/types/index.js";
     import {
         buildWorkbook,
         writeWorkbook,
@@ -30,11 +31,15 @@
     interface Props {
         initialRows: SteadFastOrder[];
         initialDefaults: BatchDefaults;
+        initialRowOrderIds: string[];
+        invoiceSource: InvoiceSource;
+        merchantId: string;
         fileName: string;
         onDiscard: () => void;
     }
 
-    let { initialRows, initialDefaults, fileName, onDiscard }: Props = $props();
+    let { initialRows, initialDefaults, initialRowOrderIds, invoiceSource, merchantId, fileName, onDiscard }: Props =
+        $props();
 
     // Props seed state once. Re-mount on new CSV drop, never re-read props.
     // Spread-clone (not structuredClone) — initialRows may be a $state proxy.
@@ -42,6 +47,9 @@
     // rowIds stays lockstep with rows. Stable UUID keys make row insert/delete
     // animate exactly one row and preserve a cell's component across commit.
     let rowIds = $state<string[]>(untrack(() => initialRows.map(() => crypto.randomUUID())));
+    // Normalized Shopify order number per row, lockstep with rows/rowIds. Used
+    // when Invoice Source is Shopify Order ID — including switching modes live.
+    let rowOrderIds = $state<string[]>(untrack(() => initialRows.map((_, i) => initialRowOrderIds[i] ?? "")));
     let defaults = $state<BatchDefaults>(untrack(() => ({ ...initialDefaults })));
     let selection = new SvelteSet<number>();
     let showBatchColumns = $state(false);
@@ -51,7 +59,7 @@
 
     type UndoEntry = {
         kind: "delete-rows";
-        rows: { row: SteadFastOrder; id: string; index: number }[];
+        rows: { row: SteadFastOrder; id: string; orderId: string; index: number }[];
         label: string;
     } | null;
 
@@ -71,7 +79,7 @@
         for (let i = 0; i < rows.length; i++) {
             const row = rows[i];
             if (!row) continue;
-            list.push(...validateRow(row, i));
+            list.push(...validateRow(row, i, { requireInvoice: invoiceSource === "shopify_order_id" }));
         }
         return list;
     });
@@ -105,6 +113,8 @@
         for (const row of rows) {
             for (const column of BATCH_CONSTANT_COLUMNS) {
                 const key = column.key as keyof BatchDefaults;
+                // Invoice is per-row in Shopify order id mode — never a batch override.
+                if (key === "Invoice" && invoiceSource === "shopify_order_id") continue;
                 if (row[key] !== defaults[key]) counts[key]++;
             }
         }
@@ -147,6 +157,7 @@
         };
         rows.push(newRow);
         rowIds.push(crypto.randomUUID());
+        rowOrderIds.push("");
         clearUndo();
         gridComponent?.focusNameCell(rows.length - 1);
         announceRowChange(`Added row ${rows.length}`);
@@ -157,6 +168,7 @@
         if (!source) return;
         rows.splice(rowIndex + 1, 0, { ...source });
         rowIds.splice(rowIndex + 1, 0, crypto.randomUUID());
+        rowOrderIds.splice(rowIndex + 1, 0, rowOrderIds[rowIndex] ?? "");
         // Shift selection indexes >= rowIndex+1 by +1; SvelteSet is reactive so mutate in place.
         const snapshot = [...selection];
         selection.clear();
@@ -169,9 +181,11 @@
     const deleteRow = (rowIndex: number) => {
         const removed = rows[rowIndex];
         const removedId = rowIds[rowIndex];
-        if (!removed || removedId === undefined) return;
+        const removedOrderId = rowOrderIds[rowIndex];
+        if (!removed || removedId === undefined || removedOrderId === undefined) return;
         rows.splice(rowIndex, 1);
         rowIds.splice(rowIndex, 1);
+        rowOrderIds.splice(rowIndex, 1);
         // Drop the removed index and shift indexes > rowIndex by -1.
         const snapshot = [...selection];
         selection.clear();
@@ -181,7 +195,7 @@
         }
         undoEntry = {
             kind: "delete-rows",
-            rows: [{ row: removed, id: removedId, index: rowIndex }],
+            rows: [{ row: removed, id: removedId, orderId: removedOrderId, index: rowIndex }],
             label: `delete row ${rowIndex + 1}`
         };
         scheduleUndoExpiry(5000);
@@ -191,17 +205,19 @@
     const bulkDelete = () => {
         if (selection.size === 0) return;
         const sortedIndexes = [...selection].sort((a, b) => a - b);
-        const removed: { row: SteadFastOrder; id: string; index: number }[] = [];
+        const removed: { row: SteadFastOrder; id: string; orderId: string; index: number }[] = [];
         // Reverse iteration keeps lower indexes stable while splicing.
         for (let i = sortedIndexes.length - 1; i >= 0; i--) {
             const idx = sortedIndexes[i];
             if (idx === undefined) continue;
             const row = rows[idx];
             const id = rowIds[idx];
-            if (!row || id === undefined) continue;
-            removed.unshift({ row, id, index: idx });
+            const orderId = rowOrderIds[idx];
+            if (!row || id === undefined || orderId === undefined) continue;
+            removed.unshift({ row, id, orderId, index: idx });
             rows.splice(idx, 1);
             rowIds.splice(idx, 1);
+            rowOrderIds.splice(idx, 1);
         }
         const count = removed.length;
         selection.clear();
@@ -222,6 +238,7 @@
             for (const item of sorted) {
                 rows.splice(item.index, 0, item.row);
                 rowIds.splice(item.index, 0, item.id);
+                rowOrderIds.splice(item.index, 0, item.orderId);
             }
             announceRowChange(`Restored ${sorted.length} row${sorted.length === 1 ? "" : "s"}`);
         }
@@ -279,12 +296,14 @@
     const aiSnapshot = (): EditorSnapshot => ({
         rows: rows.map((row) => ({ ...row })),
         rowIds: [...rowIds],
-        defaults: { ...defaults }
+        defaults: { ...defaults },
+        rowOrderIds: [...rowOrderIds]
     });
 
     const aiRestore = (snap: EditorSnapshot) => {
         rows = snap.rows.map((row) => ({ ...row }));
         rowIds = [...snap.rowIds];
+        rowOrderIds = snap.rowOrderIds ? [...snap.rowOrderIds] : snap.rows.map(() => "");
         defaults = { ...snap.defaults };
         selection.clear();
         clearUndo();
@@ -313,6 +332,7 @@
                 "Contact Phone": draft["Contact Phone"] ?? defaults["Contact Phone"]
             });
             rowIds.push(crypto.randomUUID());
+            rowOrderIds.push("");
         }
     };
 
@@ -322,6 +342,7 @@
             if (idx >= 0 && idx < rows.length) {
                 rows.splice(idx, 1);
                 rowIds.splice(idx, 1);
+                rowOrderIds.splice(idx, 1);
             }
         }
         selection.clear();
@@ -410,6 +431,44 @@
         lastWarningCount = allWarnings.length;
     };
 
+    // Live Invoice Source toggle while the editor is open: untouched rows follow
+    // the new source without discarding manual edits to any other column.
+    let prevInvoiceSource = untrack(() => invoiceSource);
+    $effect(() => {
+        const next = invoiceSource;
+        if (next === prevInvoiceSource) return;
+        // Reads/writes below must not become effect dependencies (or the first
+        // row write would retrigger this effect).
+        untrack(() => {
+            const previous = prevInvoiceSource;
+            prevInvoiceSource = next;
+
+            const previousDefault = defaults.Invoice;
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                if (!row) continue;
+                const orderId = rowOrderIds[i] ?? "";
+                const untouched =
+                    previous === "shopify_order_id" ? row.Invoice === orderId : row.Invoice === previousDefault;
+                if (!untouched) continue;
+                const target = next === "shopify_order_id" ? orderId : merchantId;
+                if (row.Invoice !== target) {
+                    rows[i] = { ...row, Invoice: target };
+                }
+            }
+
+            defaults = { ...defaults, Invoice: next === "shopify_order_id" ? "" : merchantId };
+            liveAnnounce(
+                next === "shopify_order_id"
+                    ? "Invoice Source set to Shopify Order ID"
+                    : "Invoice Source set to Merchant ID"
+            );
+            // Always resync — a zero-switch toggle still needs its announcement
+            // to survive the validation effect.
+            lastWarningCount = allWarnings.length;
+        });
+    });
+
     // NFR-8: announce validation changes triggered by cell commits. Row ops
     // announce themselves via announceRowChange. The -1 sentinel primes the
     // first run so the editor's starting warning count is not announced.
@@ -440,7 +499,13 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <div class="flex w-full flex-col gap-4" aria-label="Order output editor">
-    <BatchDefaultsStrip {defaults} {overrideCountByColumn} onUpdate={updateDefault} onResetOverrides={resetOverrides} />
+    <BatchDefaultsStrip
+        {defaults}
+        {overrideCountByColumn}
+        {invoiceSource}
+        onUpdate={updateDefault}
+        onResetOverrides={resetOverrides}
+    />
 
     <EditorGrid
         bind:this={gridComponent}
@@ -450,6 +515,7 @@
         {showBatchColumns}
         {selection}
         {warningsByRow}
+        {invoiceSource}
         onCellCommit={commitCell}
         onToggleSelect={toggleSelect}
         onDeleteRow={deleteRow}

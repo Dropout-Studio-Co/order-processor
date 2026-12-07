@@ -2,11 +2,12 @@
     import { onMount } from "svelte";
     import { Plus } from "@lucide/svelte";
     import type { SteadFastOrder } from "#lib/types/index.js";
+    import type { InvoiceSource } from "#lib/types/index.js";
     import { Table } from "#lib/components/ui/index.js";
     import { cn } from "#lib/utils/index.js";
     import EditorRow from "./editor-row.svelte";
     import type { CellNavigationDirection } from "./editor-cell.svelte";
-    import { PER_ROW_COLUMNS, STEADFAST_COLUMNS, type CellColumn, type BatchDefaults } from "./columns";
+    import { getVisibleColumns, type CellColumn, type BatchDefaults } from "./columns";
 
     // Singleton sentinel handed to rows with no warnings — avoids allocating an empty Map per render.
     const EMPTY_WARNING_MAP: ReadonlyMap<CellColumn, string> = new Map();
@@ -18,6 +19,7 @@
         showBatchColumns: boolean;
         selection: ReadonlySet<number>;
         warningsByRow: ReadonlyMap<number, ReadonlyMap<CellColumn, string>>;
+        invoiceSource: InvoiceSource;
         onCellCommit: (rowIndex: number, column: CellColumn, value: string) => void;
         onToggleSelect: (rowIndex: number, event: MouseEvent | KeyboardEvent) => void;
         onDeleteRow: (rowIndex: number) => void;
@@ -32,6 +34,7 @@
         showBatchColumns,
         selection,
         warningsByRow,
+        invoiceSource,
         onCellCommit,
         onToggleSelect,
         onDeleteRow,
@@ -48,7 +51,7 @@
         mounted = true;
     });
 
-    const visibleColumns = $derived(showBatchColumns ? STEADFAST_COLUMNS : PER_ROW_COLUMNS);
+    const visibleColumns = $derived(getVisibleColumns(invoiceSource, showBatchColumns));
     const visibleColumnKeys = $derived(visibleColumns.map((c) => c.key));
 
     /**
@@ -177,6 +180,7 @@
                         {rowIndex}
                         columns={visibleColumns}
                         {batchDefaults}
+                        {invoiceSource}
                         animateEntry={mounted}
                         warningMessages={warningsByRow.get(rowIndex) ?? EMPTY_WARNING_MAP}
                         isSelected={selection.has(rowIndex)}

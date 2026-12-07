@@ -5,4 +5,5 @@ export type { CurrentUser, UserInfo } from "./user";
 
 export type { CSVParseResult } from "./ui";
 
-export type { BrandSettingsState, BrandSettingsPatch, SaveState } from "./brand-settings";
+export { INVOICE_SOURCES, DEFAULT_INVOICE_SOURCE, isInvoiceSource } from "./brand-settings";
+export type { BrandSettingsState, BrandSettingsPatch, InvoiceSource, SaveState } from "./brand-settings";

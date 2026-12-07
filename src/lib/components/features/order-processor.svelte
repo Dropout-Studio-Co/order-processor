@@ -9,9 +9,9 @@
 -->
 <script lang="ts">
     import type { SteadFastOrder } from "#lib/types/index.js";
-    import { processOrders } from "#lib/services/index.js";
+    import { normalizeShopifyOrderId, processOrdersWithOrderIds } from "#lib/services/index.js";
     import { generateFileName } from "#lib/constants/index.js";
-    import { brandSettings, hasMerchantId } from "#lib/stores/index.js";
+    import { brandSettings, hasMerchantId, invoiceSource } from "#lib/stores/index.js";
     import { Courier } from "#lib/types/index.js";
     import type { CurrentUser } from "#lib/types/index.js";
     import { cn, parseCSV, normalizePhoneNumber } from "#lib/utils/index.js";
@@ -37,12 +37,14 @@
     // Non-null editorRows means the editor is mounted in place of the dropzone.
     let editorRows = $state<SteadFastOrder[] | null>(null);
     let editorDefaults = $state<BatchDefaults | null>(null);
+    // Normalized Shopify order number per row, kept for live invoice-source switches.
+    let editorRowOrderIds = $state<string[]>([]);
     let editorFileName = $state<string>("");
     // Raw CSV retained so the Copilot's `proposeCsvColumnMapping` can re-project it.
     let lastRawData = $state<string[][] | null>(null);
 
     const isSteadFast = $derived(selectedCourier === Courier.SteadFast);
-    const needsMerchantId = $derived(isSteadFast && !hasMerchantId());
+    const needsMerchantId = $derived(isSteadFast && invoiceSource.value === "merchant_id" && !hasMerchantId());
     const isDisabled = $derived(selectedCourier === "" || needsMerchantId);
     const isEditorOpen = $derived(editorRows !== null);
 
@@ -69,17 +71,19 @@
             const contactPhone = settings.contactPhone ?? "";
             const merchantId = settings.merchantId ?? "";
 
-            const processedOrders = processOrders(result.data, {
+            const processed = processOrdersWithOrderIds(result.data, {
                 name: contactName,
                 phone: contactPhone,
-                merchantId
+                merchantId,
+                invoiceSource: invoiceSource.value
             });
 
             // FR-3: zero-row results still mount the editor (empty grid +
             // populated defaults strip) so the user can add rows manually.
-            editorRows = processedOrders;
+            editorRows = processed.orders;
+            editorRowOrderIds = processed.rowOrderIds;
             editorDefaults = {
-                Invoice: merchantId,
+                Invoice: invoiceSource.value === "shopify_order_id" ? "" : merchantId,
                 "Contact Name": contactName,
                 "Contact Phone": contactPhone,
                 "Delivery Type": "Home",
@@ -97,6 +101,7 @@
     const handleEditorDiscard = () => {
         editorRows = null;
         editorDefaults = null;
+        editorRowOrderIds = [];
         editorFileName = "";
         lastRawData = null;
         zoneHover = false;
@@ -112,15 +117,20 @@
         const contactPhone = settings.contactPhone ?? "";
         const merchantId = settings.merchantId ?? "";
 
-        const mapped: SteadFastOrder[] = body
-            .filter((row) => {
-                const name = (row[mapping.nameIndex] ?? "").trim();
-                const phone = (row[mapping.phoneIndex] ?? "").trim();
-                return name.length > 0 || phone.length > 0;
-            })
-            .map((row) => ({
-                Invoice: merchantId,
-                Name: (row[mapping.nameIndex] ?? "").trim(),
+        const mapped: SteadFastOrder[] = [];
+        const orderIds: string[] = [];
+        const invoiceIndex = mapping.invoiceIndex ?? null;
+
+        for (const row of body) {
+            const name = (row[mapping.nameIndex] ?? "").trim();
+            const phone = (row[mapping.phoneIndex] ?? "").trim();
+            if (name.length === 0 && phone.length === 0) continue;
+
+            const orderId = invoiceIndex !== null ? normalizeShopifyOrderId(row[invoiceIndex] ?? "") : "";
+            orderIds.push(orderId);
+            mapped.push({
+                Invoice: invoiceSource.value === "shopify_order_id" ? orderId : merchantId,
+                Name: name,
                 Address: mapping.addressIndexes
                     .map((i) => (row[i] ?? "").trim())
                     .filter(Boolean)
@@ -132,11 +142,13 @@
                 "Delivery Type": "Home",
                 "Contact Name": contactName,
                 "Contact Phone": contactPhone
-            }));
+            });
+        }
 
         editorRows = mapped;
+        editorRowOrderIds = orderIds;
         editorDefaults = {
-            Invoice: merchantId,
+            Invoice: invoiceSource.value === "shopify_order_id" ? "" : merchantId,
             "Contact Name": contactName,
             "Contact Phone": contactPhone,
             "Delivery Type": "Home",
@@ -215,6 +227,9 @@
             <OutputEditor
                 initialRows={editorRows}
                 initialDefaults={editorDefaults}
+                initialRowOrderIds={editorRowOrderIds}
+                invoiceSource={invoiceSource.value}
+                merchantId={brandSettings.value.merchantId ?? ""}
                 fileName={editorFileName}
                 onDiscard={handleEditorDiscard}
             />

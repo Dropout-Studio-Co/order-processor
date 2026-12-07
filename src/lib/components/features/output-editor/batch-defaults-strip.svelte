@@ -2,16 +2,20 @@
     import { Eyebrow } from "#lib/ds/index.js";
     import { Input } from "#lib/components/ui/input/index.js";
     import { cn } from "#lib/utils/index.js";
-    import { BATCH_CONSTANT_COLUMNS, type BatchDefaults } from "./columns";
+    import type { InvoiceSource } from "#lib/types/index.js";
+    import { getBatchDefaultColumns, type BatchDefaults } from "./columns";
 
     interface Props {
         defaults: BatchDefaults;
         overrideCountByColumn: Record<keyof BatchDefaults, number>;
+        invoiceSource: InvoiceSource;
         onUpdate: (field: keyof BatchDefaults, value: string) => void;
         onResetOverrides: (field: keyof BatchDefaults) => void;
     }
 
-    let { defaults, overrideCountByColumn, onUpdate, onResetOverrides }: Props = $props();
+    let { defaults, overrideCountByColumn, invoiceSource, onUpdate, onResetOverrides }: Props = $props();
+
+    const columns = $derived(getBatchDefaultColumns(invoiceSource));
 </script>
 
 <section aria-label="Batch defaults" class="border-hair bg-card rounded-xl border border-solid p-3 sm:p-4">
@@ -20,8 +24,13 @@
         <p class="text-ink-muted text-caption text-pretty">Applies to every row · not saved to your brand settings</p>
     </div>
 
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-        {#each BATCH_CONSTANT_COLUMNS as column (column.key)}
+    <div
+        class={cn(
+            "grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3",
+            columns.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-5"
+        )}
+    >
+        {#each columns as column (column.key)}
             {@const fieldKey = column.key as keyof BatchDefaults}
             {@const overrides = overrideCountByColumn[fieldKey] ?? 0}
             <div class="flex flex-col">

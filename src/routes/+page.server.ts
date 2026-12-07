@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { eq } from "drizzle-orm";
 import { brandSettings } from "#lib/server/schema.js";
 import { listConversations } from "#lib/server/repositories/ai-conversations.js";
+import { isInvoiceSource } from "#lib/types/index.js";
 import type { BrandSettingsState } from "#lib/types/index.js";
 import type { PersistedConversationSummary } from "#lib/ai/types.js";
 import type { PageServerLoad } from "./$types";
@@ -18,7 +19,8 @@ export const load: PageServerLoad = async ({ locals }) => {
         contactName: null,
         contactPhone: null,
         merchantId: null,
-        selectedCourier: null
+        selectedCourier: null,
+        invoiceSource: null
     };
     let conversations: PersistedConversationSummary[] = [];
 
@@ -30,7 +32,8 @@ export const load: PageServerLoad = async ({ locals }) => {
                 contactName: row.contactName,
                 contactPhone: row.contactPhone,
                 merchantId: row.merchantId,
-                selectedCourier: row.selectedCourier
+                selectedCourier: row.selectedCourier,
+                invoiceSource: isInvoiceSource(row.invoiceSource) ? row.invoiceSource : null
             };
         }
         const rows = await listConversations(db, locals.user.id, 50);

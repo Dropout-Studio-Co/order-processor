@@ -26,7 +26,12 @@ export const validateAmount = (value: string): boolean => {
 
 const REQUIRED_COLUMNS: readonly CellColumn[] = ["Name", "Address", "Phone", "Amount"];
 
-export const validateRow = (row: SteadFastOrder, rowIndex: number): CellWarning[] => {
+export interface ValidateRowOptions {
+    /** When true, an empty Invoice is a validation warning (Shopify order-id mode). */
+    requireInvoice?: boolean;
+}
+
+export const validateRow = (row: SteadFastOrder, rowIndex: number, options?: ValidateRowOptions): CellWarning[] => {
     const warnings: CellWarning[] = [];
 
     for (const column of REQUIRED_COLUMNS) {
@@ -37,6 +42,18 @@ export const validateRow = (row: SteadFastOrder, rowIndex: number): CellWarning[
                 column,
                 code: "empty",
                 message: `${column} is empty`
+            });
+        }
+    }
+
+    if (options?.requireInvoice) {
+        const invoice = (row.Invoice ?? "").toString().trim();
+        if (!invoice) {
+            warnings.push({
+                rowIndex,
+                column: "Invoice",
+                code: "empty",
+                message: "Invoice is empty"
             });
         }
     }

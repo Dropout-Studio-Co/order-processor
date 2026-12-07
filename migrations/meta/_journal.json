@@ -1,55 +1,62 @@
 {
-    "version": "7",
-    "dialect": "sqlite",
-    "entries": [
-        {
-            "idx": 4,
-            "version": "6",
-            "when": 1734098400000,
-            "tag": "0004_add_performance_indexes",
-            "breakpoints": true
-        },
-        {
-            "idx": 5,
-            "version": "6",
-            "when": 1777466505440,
-            "tag": "0005_big_sphinx",
-            "breakpoints": true
-        },
-        {
-            "idx": 6,
-            "version": "6",
-            "when": 1746057600000,
-            "tag": "0006_brand_settings_user_id",
-            "breakpoints": true
-        },
-        {
-            "idx": 7,
-            "version": "6",
-            "when": 1777905068326,
-            "tag": "0007_add_selected_courier",
-            "breakpoints": true
-        },
-        {
-            "idx": 8,
-            "version": "6",
-            "when": 1780395061253,
-            "tag": "0008_curly_bloodaxe",
-            "breakpoints": true
-        },
-        {
-            "idx": 9,
-            "version": "6",
-            "when": 1781946451378,
-            "tag": "0009_bouncy_bloodaxe",
-            "breakpoints": true
-        },
-        {
-            "idx": 10,
-            "version": "6",
-            "when": 1781996974544,
-            "tag": "0010_marvelous_shadowcat",
-            "breakpoints": true
-        }
-    ]
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1734098400000,
+      "tag": "0004_add_performance_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1777466505440,
+      "tag": "0005_big_sphinx",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1746057600000,
+      "tag": "0006_brand_settings_user_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1777905068326,
+      "tag": "0007_add_selected_courier",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1780395061253,
+      "tag": "0008_curly_bloodaxe",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1781946451378,
+      "tag": "0009_bouncy_bloodaxe",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1781996974544,
+      "tag": "0010_marvelous_shadowcat",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1796638719692,
+      "tag": "0011_bouncy_zemo",
+      "breakpoints": true
+    }
+  ]
 }

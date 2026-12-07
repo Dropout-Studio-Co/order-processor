@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { isShopifyExport, prepareShopifySteadFastOrderData, prepareSteadFastOrderData } from "./data-processing";
+import {
+    isShopifyExport,
+    normalizeShopifyOrderId,
+    prepareLegacyOrders,
+    prepareShopifyOrders,
+    prepareShopifySteadFastOrderData,
+    prepareSteadFastOrderData
+} from "./data-processing";
 
 // Shopify's export column indexes that the pipeline depends on (see warnings #5
 // in the project reference): 34 Shipping Name, 36/37/39 address parts, 43 Phone,
@@ -51,6 +58,50 @@ const shopifyHeader = (): string[] => {
 };
 
 const SHOPIFY_HEADER = shopifyHeader();
+
+// Mirrors the shape of a standard 79-column Shopify order export: Name at 0
+// and Id at 55.
+const SHOPIFY_EXPORT_WIDTH = 79;
+const SHOPIFY_ID_INDEX = 55;
+
+interface ExportRowInput extends ShopifyRowInput {
+    id?: string;
+}
+
+const shopifyExportRow = ({
+    order,
+    id = "6294976528524",
+    name = "Rahim Uddin",
+    address1 = "House 12, Road 5",
+    address2 = "Mirpur",
+    city = "Dhaka",
+    phone = "01712345678",
+    total = "1500.00",
+    note = ""
+}: ExportRowInput): string[] => {
+    const row = Array.from({ length: SHOPIFY_EXPORT_WIDTH }, () => "");
+    row[0] = order;
+    row[11] = total;
+    row[34] = name;
+    row[36] = address1;
+    row[37] = address2;
+    row[39] = city;
+    row[43] = phone;
+    row[44] = note;
+    row[SHOPIFY_ID_INDEX] = id;
+    return row;
+};
+
+const shopifyExportHeader = (): string[] => {
+    const header = Array.from({ length: SHOPIFY_EXPORT_WIDTH }, () => "");
+    header[0] = "Name";
+    header[1] = "Email";
+    header[2] = "Financial Status";
+    header[34] = "Shipping Name";
+    header[35] = "Billing Name";
+    header[SHOPIFY_ID_INDEX] = "Id";
+    return header;
+};
 
 describe("isShopifyExport", () => {
     it("accepts the Shopify header set", () => {
@@ -144,6 +195,129 @@ describe("prepareShopifySteadFastOrderData", () => {
 
         expect(rows[0]?.[0]).toBe("মোহাম্মদ আলী");
         expect(rows[0]?.[4]).toBe("দুপুরে ডেলিভারি");
+    });
+});
+
+describe("normalizeShopifyOrderId", () => {
+    it("strips the leading hash and whitespace from Shopify order names", () => {
+        expect(normalizeShopifyOrderId("#16440")).toBe("16440");
+        expect(normalizeShopifyOrderId("  #16440  ")).toBe("16440");
+        expect(normalizeShopifyOrderId("###   16440")).toBe("16440");
+    });
+
+    it("preserves custom store prefixes and suffixes", () => {
+        expect(normalizeShopifyOrderId("#ORD-1001")).toBe("ORD-1001");
+        expect(normalizeShopifyOrderId("#16440-BD")).toBe("16440-BD");
+    });
+
+    it("falls back to the Id column when the name strips to empty", () => {
+        expect(normalizeShopifyOrderId("#", "6294976528524")).toBe("6294976528524");
+        expect(normalizeShopifyOrderId("   ", "6294976528524")).toBe("6294976528524");
+        expect(normalizeShopifyOrderId("", "")).toBe("");
+    });
+
+    it("neutralizes leading spreadsheet formula triggers", () => {
+        expect(normalizeShopifyOrderId("#=CMD|' /C calc'!A0")).toBe("CMD|' /C calc'!A0");
+        expect(normalizeShopifyOrderId("#+1+1")).toBe("1+1");
+        expect(normalizeShopifyOrderId("#-2")).toBe("2");
+        expect(normalizeShopifyOrderId("#@SUM")).toBe("SUM");
+    });
+
+    it("strips whitespace-separated formula triggers", () => {
+        expect(normalizeShopifyOrderId("#= =CMD|' /C calc'!A0")).toBe("CMD|' /C calc'!A0");
+        expect(normalizeShopifyOrderId("#+ -1+1")).toBe("1+1");
+        expect(normalizeShopifyOrderId("#=\u00a0=HYPERLINK('http://example.com')")).toBe(
+            "HYPERLINK('http://example.com')"
+        );
+        expect(normalizeShopifyOrderId("#", " = =1+1")).toBe("1+1");
+    });
+
+    it("strips ASCII control characters", () => {
+        expect(normalizeShopifyOrderId("#16\u000040")).toBe("1640");
+        expect(normalizeShopifyOrderId("#16\u007f440")).toBe("16440");
+    });
+
+    it("caps the order id at 120 characters", () => {
+        const result = normalizeShopifyOrderId(`#${"9".repeat(130)}`);
+        expect(result).toHaveLength(120);
+        expect(result).toBe("9".repeat(120));
+    });
+
+    it("returns an empty string when both sources are empty", () => {
+        expect(normalizeShopifyOrderId("")).toBe("");
+        expect(normalizeShopifyOrderId("#")).toBe("");
+    });
+});
+
+describe("prepareShopifyOrders", () => {
+    it("extracts order ids and the full mapped row from the 79-column export shape", () => {
+        const rows = prepareShopifyOrders([
+            shopifyExportHeader(),
+            shopifyExportRow({ order: "#16440", note: "Call before delivery" })
+        ]);
+
+        expect(rows).toEqual([
+            {
+                orderId: "16440",
+                name: "Rahim Uddin",
+                address: "House 12, Road 5, Mirpur, Dhaka",
+                phone: "01712345678",
+                amount: "1500.00",
+                note: "Call before delivery"
+            }
+        ]);
+    });
+
+    it("uses the Id column only when Name normalizes to empty", () => {
+        const rows = prepareShopifyOrders([
+            shopifyExportHeader(),
+            shopifyExportRow({ order: "#", id: "6294976528524" }),
+            shopifyExportRow({ order: "#16441", id: "999" })
+        ]);
+
+        expect(rows.map((row) => row.orderId)).toEqual(["6294976528524", "16441"]);
+    });
+
+    it("deduplicates multi-line-item orders by the trimmed order key, first line wins", () => {
+        const rows = prepareShopifyOrders([
+            shopifyExportHeader(),
+            shopifyExportRow({ order: "#16440", name: "First Seen" }),
+            shopifyExportRow({ order: "  #16440  ", name: "Later Line Item" }),
+            shopifyExportRow({ order: "#16441", name: "Other Order" })
+        ]);
+
+        expect(rows).toHaveLength(2);
+        expect(rows.map((row) => row.name)).toEqual(["First Seen", "Other Order"]);
+    });
+
+    it("keeps rows whose order name has leading whitespace", () => {
+        const rows = prepareShopifyOrders([shopifyExportHeader(), shopifyExportRow({ order: "   #16440" })]);
+
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.orderId).toBe("16440");
+    });
+
+    it("still skips rows without a #-prefixed order or a shipping name", () => {
+        const rows = prepareShopifyOrders([
+            shopifyExportHeader(),
+            shopifyExportRow({ order: "16440" }),
+            shopifyExportRow({ order: "#16441", name: "" })
+        ]);
+
+        expect(rows).toEqual([]);
+    });
+});
+
+describe("prepareLegacyOrders", () => {
+    it("normalizes the first column into an order id", () => {
+        const rows = prepareLegacyOrders([
+            shopifyRow({ order: "Order" }),
+            shopifyRow({ order: "#ORD-1001" }),
+            shopifyRow({ order: "Total" })
+        ]);
+
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.orderId).toBe("ORD-1001");
     });
 });
 

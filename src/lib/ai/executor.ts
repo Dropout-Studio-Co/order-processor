@@ -17,6 +17,7 @@ import { copilot } from "#lib/stores/copilot.svelte.js";
 import { copilotBridge } from "#lib/stores/copilot-bridge.svelte.js";
 import { brandSettings } from "#lib/stores/index.js";
 import { normalizePhoneNumber } from "#lib/utils/index.js";
+import { DEFAULT_INVOICE_SOURCE } from "#lib/types/index.js";
 import { detectAnomalies } from "./safety";
 import { argSchemas, isKnownToolName, type ArgsOf } from "./schemas";
 import { READ_ONLY_TOOLS } from "./types";
@@ -172,7 +173,9 @@ const runGetRows = (call: ParsedToolCall, ctx: ExecutorContext, args: ArgsOf<"ge
     if (args.query) {
         const q = args.query.toLowerCase();
         entries = entries.filter((e) =>
-            [e.row.Name, e.row.Address, e.row.Phone, e.row.Note].some((v) => (v ?? "").toLowerCase().includes(q))
+            [e.row.Invoice, e.row.Name, e.row.Address, e.row.Phone, e.row.Note].some((v) =>
+                (v ?? "").toLowerCase().includes(q)
+            )
         );
     }
     const CAP = 15;
@@ -180,7 +183,7 @@ const runGetRows = (call: ParsedToolCall, ctx: ExecutorContext, args: ArgsOf<"ge
         .slice(0, CAP)
         .map(
             (e) =>
-                `#${e.index + 1} ${e.row.Name || "(empty)"} · ${e.row.Phone || "—"} · amt ${e.row.Amount || "—"} · ${e.row.Address || "—"}${e.row.Note ? " · note: " + e.row.Note : ""}`
+                `#${e.index + 1} ${e.row.Name || "(empty)"} · ${e.row.Phone || "—"} · amt ${e.row.Amount || "—"} · ${e.row.Address || "—"}${e.row.Invoice ? " · invoice: " + e.row.Invoice : ""}${e.row.Note ? " · note: " + e.row.Note : ""}`
         )
         .join("; ");
     copilot.updateToolCall(ctx.messageId, call.id, {
@@ -407,6 +410,12 @@ const runUpdateBrandSettings = (
         if (prev.length > 0) reverts.push(() => brandSettings.updateField("merchantId", prev));
         applied.push("Merchant ID");
     }
+    if (patch.invoiceSource !== undefined) {
+        const prev = before.invoiceSource ?? DEFAULT_INVOICE_SOURCE;
+        brandSettings.updateField("invoiceSource", patch.invoiceSource);
+        reverts.push(() => brandSettings.updateField("invoiceSource", prev));
+        applied.push("Invoice Source");
+    }
 
     if (applied.length === 0) {
         copilot.updateToolCall(ctx.messageId, call.id, {
@@ -445,7 +454,8 @@ const runProposeCsvColumnMapping = async (
         args.phoneIndex,
         args.amountIndex,
         ...args.addressIndexes,
-        ...(args.noteIndex !== null ? [args.noteIndex] : [])
+        ...(args.noteIndex !== null ? [args.noteIndex] : []),
+        ...(args.invoiceIndex !== null && args.invoiceIndex !== undefined ? [args.invoiceIndex] : [])
     ];
     for (const idx of allIndexes) {
         if (idx < 0 || idx >= columnCount) {
@@ -458,6 +468,7 @@ const runProposeCsvColumnMapping = async (
         phoneIndex: args.phoneIndex,
         amountIndex: args.amountIndex,
         noteIndex: args.noteIndex,
+        invoiceIndex: args.invoiceIndex ?? null,
         skipFirst: args.skipFirst,
         skipLast: args.skipLast
     };
@@ -475,6 +486,14 @@ const runProposeCsvColumnMapping = async (
             label: "Note",
             current: "—",
             proposed: mapping.noteIndex !== null ? header(mapping.noteIndex) : "(none)"
+        },
+        {
+            label: "Invoice",
+            current: "—",
+            proposed:
+                mapping.invoiceIndex !== null && mapping.invoiceIndex !== undefined
+                    ? header(mapping.invoiceIndex)
+                    : "(none)"
         },
         {
             label: "Trim",

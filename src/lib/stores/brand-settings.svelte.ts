@@ -12,6 +12,7 @@
  * roll them up for the beforeunload guard.
  */
 import type { BrandSettingsState, BrandSettingsPatch, SaveState } from "#lib/types/index.js";
+import { Courier, isInvoiceSource } from "#lib/types/index.js";
 import { api, debounceSync } from "#lib/api/client.js";
 import { readLocal, writeLocal, clearLocal } from "#lib/persistence/local.js";
 
@@ -19,7 +20,8 @@ const EMPTY: BrandSettingsState = {
     contactName: null,
     contactPhone: null,
     merchantId: null,
-    selectedCourier: null
+    selectedCourier: null,
+    invoiceSource: null
 };
 
 // Versioned localStorage key holding the logged-out user's settings.
@@ -28,25 +30,50 @@ const GUEST_KEY = "order-processor:guest:v1";
 type FieldKey = keyof BrandSettingsState;
 
 const TEXT_DEBOUNCE_MS = 500;
+// Selector toggles should feel immediate; text inputs need a longer idle window.
+const TOGGLE_DEBOUNCE_MS = 150;
+const DISCRETE_FIELDS = new Set<FieldKey>(["invoiceSource", "selectedCourier"]);
 const SAVED_LINGER_MS = 2000;
 const RETRY_DELAYS_MS = [1000, 2000, 4000] as const;
+const ALLOWED_COURIERS = new Set<string>(Object.values(Courier));
 
 // Retry budget is per-call; one field's failure never blocks another.
-// Delays: 1s, 2s, 4s — up to 4 attempts total.
-const persistWithRetry = async (patch: BrandSettingsPatch): Promise<void> => {
+// Delays: 1s, 2s, 4s — up to 4 attempts total. The payload is built at send
+// time and an `isStale` guard aborts before every attempt (and after every
+// backoff) so a superseded toggle can never retry an old value over a newer one.
+const persistWithRetry = async (getPatch: () => BrandSettingsPatch, isStale: () => boolean): Promise<void> => {
     let lastError: unknown;
     for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
+        if (isStale()) return;
         try {
-            await api.patch<void>("/api/brand-settings", patch);
+            await api.patch<void>("/api/brand-settings", getPatch());
             return;
         } catch (err) {
             lastError = err;
             const delay = RETRY_DELAYS_MS[attempt];
             if (delay === undefined) break;
             await new Promise((resolve) => setTimeout(resolve, delay));
+            if (isStale()) return;
         }
     }
+    if (isStale()) return;
     throw lastError instanceof Error ? lastError : new Error(String(lastError));
+};
+
+/** Narrow a reactive field value into a PATCH body (nulls are never sent). */
+const toPatch = (field: FieldKey, current: BrandSettingsState[FieldKey]): BrandSettingsPatch => {
+    switch (field) {
+        case "contactName":
+            return typeof current === "string" ? { contactName: current } : {};
+        case "contactPhone":
+            return typeof current === "string" ? { contactPhone: current } : {};
+        case "merchantId":
+            return typeof current === "string" ? { merchantId: current } : {};
+        case "selectedCourier":
+            return typeof current === "string" ? { selectedCourier: current } : {};
+        case "invoiceSource":
+            return isInvoiceSource(current) ? { invoiceSource: current } : {};
+    }
 };
 
 const createBrandSettingsStore = () => {
@@ -59,6 +86,9 @@ const createBrandSettingsStore = () => {
     let fieldErrors = $state<Partial<Record<FieldKey, string>>>({});
     // Non-reactive (plain object): timers are bookkeeping, no UI reads them.
     const fieldTimers: Partial<Record<FieldKey, ReturnType<typeof setTimeout>>> = {};
+    // Monotonic per-field generation: a stale PATCH resolution/error from an
+    // older toggle must never overwrite the newer toggle's SaveState.
+    const fieldGenerations: Partial<Record<FieldKey, number>> = {};
 
     const setSavedTransient = (field: FieldKey) => {
         fieldStates[field] = "saved";
@@ -93,6 +123,7 @@ const createBrandSettingsStore = () => {
             if (t) clearTimeout(t);
             delete fieldTimers[key];
         }
+        for (const key of Object.keys(fieldGenerations) as FieldKey[]) delete fieldGenerations[key];
     };
 
     // Browser-only: re-seed the guest store from localStorage after mount (SSR
@@ -101,7 +132,19 @@ const createBrandSettingsStore = () => {
     // the single-untrack-site invariant for authed data stays intact.
     const loadGuest = () => {
         const guest = readLocal<BrandSettingsState>(GUEST_KEY);
-        if (guest) value = { ...EMPTY, ...guest };
+        if (typeof guest === "object" && guest !== null && !Array.isArray(guest)) {
+            value = {
+                ...EMPTY,
+                contactName: typeof guest.contactName === "string" ? guest.contactName : null,
+                contactPhone: typeof guest.contactPhone === "string" ? guest.contactPhone : null,
+                merchantId: typeof guest.merchantId === "string" ? guest.merchantId : null,
+                selectedCourier:
+                    typeof guest.selectedCourier === "string" && ALLOWED_COURIERS.has(guest.selectedCourier)
+                        ? guest.selectedCourier
+                        : null,
+                invoiceSource: isInvoiceSource(guest.invoiceSource) ? guest.invoiceSource : null
+            };
+        }
     };
 
     // Browser-only: on first authed load, fold any guest settings into the empty
@@ -109,18 +152,37 @@ const createBrandSettingsStore = () => {
     // settings are never clobbered (import targets an empty account only).
     const migrateGuestToServer = async () => {
         const guest = readLocal<BrandSettingsState>(GUEST_KEY);
-        if (!guest) return;
+        if (typeof guest !== "object" || guest === null || Array.isArray(guest)) {
+            clearLocal(GUEST_KEY);
+            return;
+        }
         const accountEmpty =
             value.contactName === null &&
             value.contactPhone === null &&
             value.merchantId === null &&
-            value.selectedCourier === null;
+            value.selectedCourier === null &&
+            value.invoiceSource === null;
         if (accountEmpty) {
             const patch: BrandSettingsPatch = {};
-            if (guest.contactName) patch.contactName = guest.contactName;
-            if (guest.contactPhone) patch.contactPhone = guest.contactPhone;
-            if (guest.merchantId) patch.merchantId = guest.merchantId;
-            if (guest.selectedCourier) patch.selectedCourier = guest.selectedCourier;
+            // Validate every field before importing: corrupted localStorage must
+            // never produce a PATCH the server rejects forever.
+            if (typeof guest.contactName === "string" && guest.contactName.length <= 200 && guest.contactName) {
+                patch.contactName = guest.contactName;
+            }
+            if (typeof guest.contactPhone === "string" && guest.contactPhone.length <= 60 && guest.contactPhone) {
+                patch.contactPhone = guest.contactPhone;
+            }
+            if (
+                typeof guest.merchantId === "string" &&
+                guest.merchantId.trim().length > 0 &&
+                guest.merchantId.length <= 120
+            ) {
+                patch.merchantId = guest.merchantId;
+            }
+            if (typeof guest.selectedCourier === "string" && ALLOWED_COURIERS.has(guest.selectedCourier)) {
+                patch.selectedCourier = guest.selectedCourier;
+            }
+            if (isInvoiceSource(guest.invoiceSource)) patch.invoiceSource = guest.invoiceSource;
             if (Object.keys(patch).length > 0) {
                 try {
                     await api.patch<void>("/api/brand-settings", patch);
@@ -136,10 +198,33 @@ const createBrandSettingsStore = () => {
 
     const updateField = <K extends FieldKey>(field: K, next: BrandSettingsState[K]) => {
         value = { ...value, [field]: next };
+
+        // Merchant ID is optional in Shopify order-id mode — clear any stale
+        // "Merchant ID is required" server error on the switch. Kept here (not
+        // in the toggle UI) so the Copilot executor clears it too.
+        if (field === "invoiceSource" && next === "shopify_order_id") dismissError("merchantId");
+
+        const generation = (fieldGenerations[field] ?? 0) + 1;
+        fieldGenerations[field] = generation;
+
         // Same debounce + per-field SaveState pipeline either way; only the sink
-        // differs — D1 PATCH when authed, localStorage when guest.
-        const persist = authed ? () => persistWithRetry({ [field]: next }) : async () => writeLocal(GUEST_KEY, value);
-        debounceSync(`brand:${field}`, TEXT_DEBOUNCE_MS, persist, { onState: onState(field) });
+        // differs — D1 PATCH when authed, localStorage when guest. Read the latest
+        // value at send time so a collapsed toggle sequence persists its endpoint.
+        const isStale = () => (fieldGenerations[field] ?? 0) !== generation;
+        const persist = authed
+            ? () => persistWithRetry(() => toPatch(field, value[field]), isStale)
+            : async () => {
+                  if (isStale()) return;
+                  writeLocal(GUEST_KEY, value);
+              };
+        const delay = DISCRETE_FIELDS.has(field) ? TOGGLE_DEBOUNCE_MS : TEXT_DEBOUNCE_MS;
+
+        debounceSync(`brand:${field}`, delay, persist, {
+            onState: (state, err) => {
+                if ((fieldGenerations[field] ?? 0) !== generation) return;
+                onState(field)(state, err);
+            }
+        });
     };
 
     const dismissError = (field: FieldKey) => {
