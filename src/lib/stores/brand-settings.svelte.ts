@@ -12,8 +12,7 @@
  * roll them up for the beforeunload guard.
  */
 import type { BrandSettingsState, BrandSettingsPatch, SaveState } from "#lib/types/index.js";
-import { Courier } from "#lib/types/index.js";
-import { isInvoiceSource } from "#lib/types/index.js";
+import { Courier, isInvoiceSource } from "#lib/types/index.js";
 import { api, debounceSync } from "#lib/api/client.js";
 import { readLocal, writeLocal, clearLocal } from "#lib/persistence/local.js";
 
@@ -139,7 +138,10 @@ const createBrandSettingsStore = () => {
                 contactName: typeof guest.contactName === "string" ? guest.contactName : null,
                 contactPhone: typeof guest.contactPhone === "string" ? guest.contactPhone : null,
                 merchantId: typeof guest.merchantId === "string" ? guest.merchantId : null,
-                selectedCourier: typeof guest.selectedCourier === "string" ? guest.selectedCourier : null,
+                selectedCourier:
+                    typeof guest.selectedCourier === "string" && ALLOWED_COURIERS.has(guest.selectedCourier)
+                        ? guest.selectedCourier
+                        : null,
                 invoiceSource: isInvoiceSource(guest.invoiceSource) ? guest.invoiceSource : null
             };
         }
@@ -196,6 +198,11 @@ const createBrandSettingsStore = () => {
 
     const updateField = <K extends FieldKey>(field: K, next: BrandSettingsState[K]) => {
         value = { ...value, [field]: next };
+
+        // Merchant ID is optional in Shopify order-id mode — clear any stale
+        // "Merchant ID is required" server error on the switch. Kept here (not
+        // in the toggle UI) so the Copilot executor clears it too.
+        if (field === "invoiceSource" && next === "shopify_order_id") dismissError("merchantId");
 
         const generation = (fieldGenerations[field] ?? 0) + 1;
         fieldGenerations[field] = generation;

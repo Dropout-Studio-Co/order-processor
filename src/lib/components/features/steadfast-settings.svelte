@@ -57,9 +57,6 @@
         brandSettings.updateField("merchantId", (e.currentTarget as HTMLInputElement).value);
     };
     const onInvoiceSource = (next: InvoiceSource) => {
-        // Merchant ID is optional in Shopify order-id mode — clear any stale
-        // "Merchant ID is required" server error on the switch.
-        if (next === "shopify_order_id") brandSettings.dismissError("merchantId");
         brandSettings.updateField("invoiceSource", next);
     };
 
@@ -165,7 +162,7 @@
                                         source === option
                                             ? "bg-signal text-background font-medium"
                                             : "text-muted-foreground hover:surface-control-hover hover:text-foreground",
-                                        "peer-focus-visible:bg-focus-button-surface peer-focus-visible:text-focus-button-foreground active:opacity-90"
+                                        "peer-focus-visible:bg-focus-button-surface! peer-focus-visible:text-focus-button-foreground! active:opacity-90"
                                     )}
                                 >
                                     {sourceLabel(option)}
