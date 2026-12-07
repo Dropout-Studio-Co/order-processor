@@ -1,7 +1,52 @@
 import { describe, expect, it } from "vitest";
+import { isInvoiceSource } from "#lib/types/index.js";
 import { parseBrandSettingsPatch } from "./brand-settings-validation";
 
+describe("isInvoiceSource", () => {
+    it("accepts the allowed invoice sources", () => {
+        expect(isInvoiceSource("merchant_id")).toBe(true);
+        expect(isInvoiceSource("shopify_order_id")).toBe(true);
+    });
+
+    it("rejects unknown strings", () => {
+        expect(isInvoiceSource("customer_email")).toBe(false);
+        expect(isInvoiceSource("")).toBe(false);
+        expect(isInvoiceSource("MERCHANT_ID")).toBe(false);
+    });
+
+    it("rejects non-string values", () => {
+        expect(isInvoiceSource(1)).toBe(false);
+        expect(isInvoiceSource({ invoiceSource: "merchant_id" })).toBe(false);
+        expect(isInvoiceSource(["merchant_id"])).toBe(false);
+        expect(isInvoiceSource(null)).toBe(false);
+        expect(isInvoiceSource(undefined)).toBe(false);
+    });
+});
+
 describe("parseBrandSettingsPatch", () => {
+    it("returns static errors that never echo untrusted input", () => {
+        expect(parseBrandSettingsPatch({ secretToken: "abc" }, null)).toEqual({
+            ok: false,
+            error: "Unknown field"
+        });
+        expect(parseBrandSettingsPatch({ invoiceSource: "customer_email" }, null)).toEqual({
+            ok: false,
+            error: "Unknown invoice source"
+        });
+        expect(parseBrandSettingsPatch({ selectedCourier: "Pathao" }, null)).toEqual({
+            ok: false,
+            error: "Unknown courier"
+        });
+        expect(parseBrandSettingsPatch({ merchantId: 123 }, null)).toEqual({
+            ok: false,
+            error: "Field must be a string"
+        });
+        expect(parseBrandSettingsPatch({ merchantId: "9".repeat(121) }, null)).toEqual({
+            ok: false,
+            error: "Field is too long"
+        });
+    });
+
     it("accepts each allowed invoice source", () => {
         expect(parseBrandSettingsPatch({ invoiceSource: "merchant_id" }, null)).toEqual({
             ok: true,

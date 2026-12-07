@@ -46,16 +46,16 @@ export const parseBrandSettingsPatch = (
 
     for (const [key, value] of Object.entries(rawBody as Record<string, unknown>)) {
         if (!ALLOWED_KEYS.has(key as keyof BrandSettingsPatch)) {
-            return { ok: false, error: `Unknown field: ${key}` };
+            return { ok: false, error: "Unknown field" };
         }
         if (typeof value !== "string") {
-            return { ok: false, error: `Field ${key} must be a string` };
+            return { ok: false, error: "Field must be a string" };
         }
 
         const field = key as keyof BrandSettingsPatch;
         const maxLength = MAX_LENGTHS[field];
         if (maxLength !== undefined && value.length > maxLength) {
-            return { ok: false, error: `Field ${key} must be at most ${maxLength} characters` };
+            return { ok: false, error: "Field is too long" };
         }
 
         switch (field) {
@@ -73,7 +73,7 @@ export const parseBrandSettingsPatch = (
                 break;
             case "invoiceSource":
                 if (!isInvoiceSource(value)) {
-                    return { ok: false, error: `Unknown invoice source: ${value}` };
+                    return { ok: false, error: "Unknown invoice source" };
                 }
                 patch.invoiceSource = value;
                 break;
@@ -81,7 +81,7 @@ export const parseBrandSettingsPatch = (
     }
 
     if (patch.selectedCourier !== undefined && !ALLOWED_COURIERS.has(patch.selectedCourier)) {
-        return { ok: false, error: `Unknown courier: ${patch.selectedCourier}` };
+        return { ok: false, error: "Unknown courier" };
     }
 
     const effectiveInvoiceSource = patch.invoiceSource ?? existingInvoiceSource ?? DEFAULT_INVOICE_SOURCE;

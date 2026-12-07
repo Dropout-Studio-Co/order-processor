@@ -57,6 +57,9 @@
         brandSettings.updateField("merchantId", (e.currentTarget as HTMLInputElement).value);
     };
     const onInvoiceSource = (next: InvoiceSource) => {
+        // Merchant ID is optional in Shopify order-id mode — clear any stale
+        // "Merchant ID is required" server error on the switch.
+        if (next === "shopify_order_id") brandSettings.dismissError("merchantId");
         brandSettings.updateField("invoiceSource", next);
     };
 
@@ -102,7 +105,7 @@
             <div class="bg-hair h-px flex-1"></div>
         </div>
 
-        <div class="sleek border-hair bg-card rounded-xl border border-solid p-4 shadow-sm">
+        <div class="sleek border-hair surface-1 rounded-xl border border-solid p-4 shadow-sm">
             <div class="space-y-4">
                 <div>
                     <label for="contact-name" class={labelBase}>
@@ -139,7 +142,7 @@
                     {@render errorMessage("contactPhone")}
                 </div>
 
-                <fieldset class="m-0 min-w-0 border-0 p-0">
+                <fieldset class="m-0 min-w-0 border-0 p-0" aria-describedby="invoice-source-help">
                     <legend class={cn(labelBase, "mb-0 flex w-full items-center justify-between gap-2")}>
                         <span class="min-w-0 wrap-anywhere">Invoice Source</span>
                         {@render indicator("invoiceSource", "pointer-events-none shrink-0")}
@@ -158,11 +161,11 @@
                                 />
                                 <span
                                     class={cn(
-                                        "rounded-choice text-label flex min-h-11 min-w-0 items-center justify-center px-2 py-1.5 text-center wrap-anywhere motion-safe:transition-[background-color,color] motion-reduce:transition-none sm:min-h-9 pointer-coarse:min-h-11",
+                                        "rounded-choice text-label flex min-h-11 w-full min-w-0 items-center justify-center px-2 py-1.5 text-center wrap-anywhere motion-safe:transition-[background-color,color] motion-reduce:transition-none sm:min-h-9 pointer-coarse:min-h-11",
                                         source === option
                                             ? "bg-signal text-background font-medium"
                                             : "text-muted-foreground hover:surface-control-hover hover:text-foreground",
-                                        "peer-focus-visible:bg-focus-surface peer-focus-visible:text-focus-foreground active:opacity-90"
+                                        "peer-focus-visible:bg-focus-button-surface peer-focus-visible:text-focus-button-foreground active:opacity-90"
                                     )}
                                 >
                                     {sourceLabel(option)}
@@ -171,7 +174,7 @@
                         {/each}
                     </div>
 
-                    <p class={cn(helperBase, "mt-1.5")}>
+                    <p id="invoice-source-help" class={cn(helperBase, "mt-1.5")}>
                         {source === "merchant_id"
                             ? "Every order uses your SteadFast Merchant ID."
                             : "Uses each order’s Shopify number (e.g. 16440 from #16440)."}
@@ -194,6 +197,7 @@
                             value={merchantId}
                             placeholder="e.g., 123456"
                             error={merchantIdInvalid}
+                            required={merchantIdRequired}
                             class="pr-9 tabular-nums"
                             oninput={onMerchantId}
                         />

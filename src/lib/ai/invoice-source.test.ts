@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { argSchemas } from "./schemas";
 import { projectBatchState } from "./context";
+import { TOOLS_CATALOG } from "./tools-catalog";
 import type { BrandSettingsState, SteadFastOrder } from "#lib/types/index.js";
 import type { EditorController } from "./types";
 
@@ -53,6 +54,14 @@ const editor = (rows: SteadFastOrder[]): EditorController => ({
     addRows: () => undefined,
     deleteRows: () => undefined,
     setDefaults: () => undefined
+});
+
+describe("getRows tool description", () => {
+    it("mentions the per-row Invoice column", () => {
+        const getRows = TOOLS_CATALOG.find((tool) => tool.name === "getRows");
+
+        expect(getRows?.description).toContain("Invoice/Name/Address/Phone/Note");
+    });
 });
 
 describe("updateBrandSettings schema", () => {
@@ -116,5 +125,14 @@ describe("projectBatchState invoice source", () => {
         const context = projectBatchState(editor([order("16440")]), brand({ invoiceSource: "shopify_order_id" }));
 
         expect(context).toContain("16440");
+    });
+
+    it("omits the Invoice batch default when per-row invoices are active", () => {
+        const shopifyMode = projectBatchState(editor([order("16440")]), brand({ invoiceSource: "shopify_order_id" }));
+        const merchantMode = projectBatchState(editor([order("merchant-1")]), brand({ invoiceSource: "merchant_id" }));
+
+        expect(shopifyMode).toContain('Batch defaults: Contact Name="Merchant"');
+        expect(shopifyMode).not.toContain("Batch defaults: Invoice=");
+        expect(merchantMode).toContain('Batch defaults: Invoice=""');
     });
 });

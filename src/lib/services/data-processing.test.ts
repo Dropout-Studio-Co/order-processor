@@ -59,8 +59,8 @@ const shopifyHeader = (): string[] => {
 
 const SHOPIFY_HEADER = shopifyHeader();
 
-// Mirrors the real 79-column Shopify export shape (/Users/beyourahi/Desktop/
-// orders_export.csv): Name at 0 and Id at 55.
+// Mirrors the shape of a standard 79-column Shopify order export: Name at 0
+// and Id at 55.
 const SHOPIFY_EXPORT_WIDTH = 79;
 const SHOPIFY_ID_INDEX = 55;
 
@@ -221,6 +221,15 @@ describe("normalizeShopifyOrderId", () => {
         expect(normalizeShopifyOrderId("#+1+1")).toBe("1+1");
         expect(normalizeShopifyOrderId("#-2")).toBe("2");
         expect(normalizeShopifyOrderId("#@SUM")).toBe("SUM");
+    });
+
+    it("strips whitespace-separated formula triggers", () => {
+        expect(normalizeShopifyOrderId("#= =CMD|' /C calc'!A0")).toBe("CMD|' /C calc'!A0");
+        expect(normalizeShopifyOrderId("#+ -1+1")).toBe("1+1");
+        expect(normalizeShopifyOrderId("#=\u00a0=HYPERLINK('http://example.com')")).toBe(
+            "HYPERLINK('http://example.com')"
+        );
+        expect(normalizeShopifyOrderId("#", " = =1+1")).toBe("1+1");
     });
 
     it("strips ASCII control characters", () => {

@@ -19,11 +19,13 @@ export interface PreparedOrderRow {
 }
 
 // Shopify's real export is 79 columns wide with `Id` at index 55 (verified
-// against /Users/beyourahi/Desktop/orders_export.csv).
+// against a standard Shopify order export CSV).
 const SHOPIFY_ID_FALLBACK_INDEX = 55;
 const MAX_ORDER_ID_LENGTH = 120;
 const LEADING_HASHES = /^#+\s*/;
-const LEADING_FORMULA_TRIGGER = /^[=+\-@]+/;
+// Whitespace inside the run is stripped too so `= =CMD` / `+ -1` cannot slip a
+// trigger past the single-character check.
+const LEADING_FORMULA_TRIGGER = /^[=+\-@\s]+/;
 
 /** Remove ASCII control characters without a control-character regex. */
 const stripControlChars = (value: string): string => {

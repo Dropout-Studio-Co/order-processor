@@ -49,7 +49,7 @@
     let rowIds = $state<string[]>(untrack(() => initialRows.map(() => crypto.randomUUID())));
     // Normalized Shopify order number per row, lockstep with rows/rowIds. Used
     // when Invoice Source is Shopify Order ID — including switching modes live.
-    let rowOrderIds = $state<string[]>(untrack(() => initialRowOrderIds.map((orderId) => orderId)));
+    let rowOrderIds = $state<string[]>(untrack(() => initialRows.map((_, i) => initialRowOrderIds[i] ?? "")));
     let defaults = $state<BatchDefaults>(untrack(() => ({ ...initialDefaults })));
     let selection = new SvelteSet<number>();
     let showBatchColumns = $state(false);
@@ -437,30 +437,36 @@
     $effect(() => {
         const next = invoiceSource;
         if (next === prevInvoiceSource) return;
-        const previous = prevInvoiceSource;
-        prevInvoiceSource = next;
+        // Reads/writes below must not become effect dependencies (or the first
+        // row write would retrigger this effect).
+        untrack(() => {
+            const previous = prevInvoiceSource;
+            prevInvoiceSource = next;
 
-        const previousDefault = defaults.Invoice;
-        let switched = 0;
-        for (let i = 0; i < rows.length; i++) {
-            const row = rows[i];
-            if (!row) continue;
-            const orderId = rowOrderIds[i] ?? "";
-            const untouched =
-                previous === "shopify_order_id" ? row.Invoice === orderId : row.Invoice === previousDefault;
-            if (!untouched) continue;
-            const target = next === "shopify_order_id" ? orderId : merchantId;
-            if (row.Invoice !== target) {
-                rows[i] = { ...row, Invoice: target };
-                switched++;
+            const previousDefault = defaults.Invoice;
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                if (!row) continue;
+                const orderId = rowOrderIds[i] ?? "";
+                const untouched =
+                    previous === "shopify_order_id" ? row.Invoice === orderId : row.Invoice === previousDefault;
+                if (!untouched) continue;
+                const target = next === "shopify_order_id" ? orderId : merchantId;
+                if (row.Invoice !== target) {
+                    rows[i] = { ...row, Invoice: target };
+                }
             }
-        }
 
-        defaults = { ...defaults, Invoice: next === "shopify_order_id" ? "" : merchantId };
-        liveAnnounce(
-            next === "shopify_order_id" ? "Invoice Source set to Shopify Order ID" : "Invoice Source set to Merchant ID"
-        );
-        if (switched > 0) lastWarningCount = allWarnings.length;
+            defaults = { ...defaults, Invoice: next === "shopify_order_id" ? "" : merchantId };
+            liveAnnounce(
+                next === "shopify_order_id"
+                    ? "Invoice Source set to Shopify Order ID"
+                    : "Invoice Source set to Merchant ID"
+            );
+            // Always resync — a zero-switch toggle still needs its announcement
+            // to survive the validation effect.
+            lastWarningCount = allWarnings.length;
+        });
     });
 
     // NFR-8: announce validation changes triggered by cell commits. Row ops

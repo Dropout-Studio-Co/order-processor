@@ -66,9 +66,11 @@ export const projectBatchState = (
 
     const lines: string[] = [];
     lines.push(`Batch: ${rows.length} row${rows.length === 1 ? "" : "s"}, output file "${editor.getFileName()}".`);
-    lines.push(
-        `Batch defaults: Invoice="${defaults.Invoice}", Contact Name="${defaults["Contact Name"]}", Contact Phone="${defaults["Contact Phone"]}", Delivery Type="${defaults["Delivery Type"]}", Lot="${defaults.Lot}".`
-    );
+    const showInvoice = invoiceSource === "shopify_order_id";
+    const defaultsLine = showInvoice
+        ? `Batch defaults: Contact Name="${defaults["Contact Name"]}", Contact Phone="${defaults["Contact Phone"]}", Delivery Type="${defaults["Delivery Type"]}", Lot="${defaults.Lot}".`
+        : `Batch defaults: Invoice="${defaults.Invoice}", Contact Name="${defaults["Contact Name"]}", Contact Phone="${defaults["Contact Phone"]}", Delivery Type="${defaults["Delivery Type"]}", Lot="${defaults.Lot}".`;
+    lines.push(defaultsLine);
     lines.push(brandLine);
     lines.push(
         `Totals: Amount sum=${total}, ${collectCount} row(s) with a collection amount, ${rows.length - collectCount} with amount 0 or blank.`
@@ -83,7 +85,6 @@ export const projectBatchState = (
         return lines.join("\n") + rawSuffix;
     }
 
-    const showInvoice = invoiceSource === "shopify_order_id";
     lines.push(
         showInvoice
             ? "Rows (index · Invoice · Name · Phone · Amount · Address · Note · warnings):"

@@ -42,7 +42,7 @@ export const TOOLS_CATALOG: ToolCatalogEntry[] = [
     {
         name: "getRows",
         description:
-            "Read-only. Return full row data so you can reason about specific orders. Pass `indexes` to fetch specific rows, or `query` to filter by a substring match on Name/Address/Phone/Note. With no args, returns all rows (capped).",
+            "Read-only. Return full row data so you can reason about specific orders. Pass `indexes` to fetch specific rows, or `query` to filter by a substring match on Invoice/Name/Address/Phone/Note. With no args, returns all rows (capped).",
         parameters: {
             type: "object",
             properties: {
