@@ -1,14 +1,17 @@
 <!--
-    Per-user SteadFast brand settings form (contact name/phone + required merchant
-    ID). Writes directly to the brandSettings store, which debounces a PATCH with
-    per-field save state (the indicator/errorMessage snippets read fieldState/
-    fieldError). The beforeunload guard blocks navigation while a save is in flight
-    so an in-progress PATCH is not lost.
+    Per-user SteadFast brand settings form (contact name/phone, invoice source +
+    merchant ID). Writes directly to the brandSettings store, which debounces a
+    PATCH with per-field save state (the indicator/errorMessage snippets read
+    fieldState/fieldError). The beforeunload guard blocks navigation while a save
+    is in flight so an in-progress PATCH is not lost.
 -->
 <script lang="ts">
     import { brandSettings } from "#lib/stores/index.js";
     import { Input } from "#lib/components/ui/input/index.js";
-    import { Eyebrow, labelBase } from "#lib/ds/index.js";
+    import { cn } from "#lib/utils/index.js";
+    import { Eyebrow, helperBase, labelBase } from "#lib/ds/index.js";
+    import { DEFAULT_INVOICE_SOURCE, INVOICE_SOURCES } from "#lib/types/index.js";
+    import type { InvoiceSource } from "#lib/types/index.js";
     import { Loader2, AlertCircle } from "@lucide/svelte";
 
     interface Props {
@@ -17,14 +20,20 @@
 
     let { visible }: Props = $props();
 
+    type BrandField = "contactName" | "contactPhone" | "merchantId" | "invoiceSource";
+
     const contactName = $derived(brandSettings.value.contactName ?? "");
     const contactPhone = $derived(brandSettings.value.contactPhone ?? "");
     const merchantId = $derived(brandSettings.value.merchantId ?? "");
+    const source = $derived(brandSettings.value.invoiceSource ?? DEFAULT_INVOICE_SOURCE);
+    const merchantIdRequired = $derived(source === "merchant_id");
 
-    // Invalid only when the user has actually cleared it: null = not yet
-    // hydrated/never touched (no error shown), "" = explicitly emptied.
+    // Invalid only when the user has actually cleared it while it is required:
+    // null = not yet hydrated/never touched (no error shown), "" = explicitly emptied.
     const merchantIdInvalid = $derived(
-        brandSettings.value.merchantId !== null && brandSettings.value.merchantId.trim().length === 0
+        merchantIdRequired &&
+            brandSettings.value.merchantId !== null &&
+            brandSettings.value.merchantId.trim().length === 0
     );
 
     $effect(() => {
@@ -47,11 +56,17 @@
     const onMerchantId = (e: Event) => {
         brandSettings.updateField("merchantId", (e.currentTarget as HTMLInputElement).value);
     };
+    const onInvoiceSource = (next: InvoiceSource) => {
+        brandSettings.updateField("invoiceSource", next);
+    };
+
+    const sourceLabel = (option: InvoiceSource): string =>
+        option === "merchant_id" ? "Merchant ID" : "Shopify Order ID";
 </script>
 
-{#snippet indicator(field: "contactName" | "contactPhone" | "merchantId")}
+{#snippet indicator(field: BrandField, position = "pointer-events-none absolute inset-y-0 right-3")}
     {@const state = brandSettings.fieldState(field)}
-    <div class="pointer-events-none absolute inset-y-0 right-3 flex items-center" aria-live="polite" aria-atomic="true">
+    <div class="{position} flex items-center" aria-live="polite" aria-atomic="true">
         {#if state === "saving" || state === "saved"}
             <Loader2
                 class="text-signal h-3.5 w-3.5 animate-spin"
@@ -63,7 +78,7 @@
     </div>
 {/snippet}
 
-{#snippet errorMessage(field: "contactName" | "contactPhone" | "merchantId")}
+{#snippet errorMessage(field: BrandField)}
     {@const err = brandSettings.fieldError(field)}
     {#if err}
         <p class="text-destructive mt-1 flex items-center gap-2 text-xs">
@@ -124,9 +139,54 @@
                     {@render errorMessage("contactPhone")}
                 </div>
 
+                <fieldset class="m-0 min-w-0 border-0 p-0">
+                    <legend class={cn(labelBase, "mb-0 flex w-full items-center justify-between gap-2")}>
+                        <span class="min-w-0 wrap-anywhere">Invoice Source</span>
+                        {@render indicator("invoiceSource", "pointer-events-none shrink-0")}
+                    </legend>
+
+                    <div class="surface-control rounded-control mt-2.5 grid min-w-0 grid-cols-2 gap-1 p-1">
+                        {#each INVOICE_SOURCES as option (option)}
+                            <label class="relative flex min-w-0 cursor-pointer touch-manipulation">
+                                <input
+                                    type="radio"
+                                    name="invoice-source"
+                                    value={option}
+                                    checked={source === option}
+                                    onchange={() => onInvoiceSource(option)}
+                                    class="peer sr-only"
+                                />
+                                <span
+                                    class={cn(
+                                        "rounded-choice text-label flex min-h-11 min-w-0 items-center justify-center px-2 py-1.5 text-center wrap-anywhere motion-safe:transition-[background-color,color] motion-reduce:transition-none sm:min-h-9 pointer-coarse:min-h-11",
+                                        source === option
+                                            ? "bg-signal text-background font-medium"
+                                            : "text-muted-foreground hover:surface-control-hover hover:text-foreground",
+                                        "peer-focus-visible:bg-focus-surface peer-focus-visible:text-focus-foreground active:opacity-90"
+                                    )}
+                                >
+                                    {sourceLabel(option)}
+                                </span>
+                            </label>
+                        {/each}
+                    </div>
+
+                    <p class={cn(helperBase, "mt-1.5")}>
+                        {source === "merchant_id"
+                            ? "Every order uses your SteadFast Merchant ID."
+                            : "Uses each order’s Shopify number (e.g. 16440 from #16440)."}
+                    </p>
+                    {@render errorMessage("invoiceSource")}
+                </fieldset>
+
                 <div>
                     <label for="merchant-id" class={labelBase}>
-                        Merchant ID <span class="text-destructive">*</span>
+                        Merchant ID
+                        {#if merchantIdRequired}
+                            <span class="text-destructive" aria-label="required">*</span>
+                        {:else}
+                            <span class="text-ink-muted/70 normal-case">(optional)</span>
+                        {/if}
                     </label>
                     <div class="relative">
                         <Input

@@ -54,7 +54,7 @@ export const KNOWLEDGE_CORPUS: KnowledgeChunk[] = [
     },
     {
         id: "kb-brand-settings",
-        text: "Brand settings are per-user values stored server-side: contact name, contact phone, merchant ID, and the selected courier. The merchant ID and a selected courier are required before a batch can be processed and exported. You can edit these in the settings panel or ask the Copilot to update them. If no batch is loaded, pick a courier, set the Merchant ID, then upload a CSV."
+        text: "Brand settings are per-user values stored server-side: contact name, contact phone, merchant ID, selected courier, and invoice source. A selected courier is always required. The invoice source decides what goes in the courier file's Invoice column: 'Merchant ID' puts the saved merchant ID on every order (and then a merchant ID is required); 'Shopify Order ID' uses each order's Shopify number (for example 16440 from #16440), so no merchant ID is required. You can edit these in the settings panel or ask the Copilot to update them. If no batch is loaded, pick a courier, choose the invoice source (and set a Merchant ID only in Merchant ID mode), then upload a CSV."
     },
     {
         id: "kb-image-upload",

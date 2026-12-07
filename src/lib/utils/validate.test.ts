@@ -34,6 +34,36 @@ describe("validateAmount", () => {
     });
 });
 
+describe("validateRow invoice requirement", () => {
+    it("flags an empty Invoice when requireInvoice is set", () => {
+        const warnings = validateRow(makeRow({ Invoice: "" }), 2, { requireInvoice: true });
+
+        expect(warnings).toHaveLength(1);
+        expect(warnings[0]).toMatchObject({
+            rowIndex: 2,
+            column: "Invoice",
+            code: "empty",
+            message: "Invoice is empty"
+        });
+    });
+
+    it("flags a whitespace-only Invoice when requireInvoice is set", () => {
+        const warnings = validateRow(makeRow({ Invoice: "   " }), 0, { requireInvoice: true });
+
+        expect(warnings.map((warning) => warning.code)).toEqual(["empty"]);
+        expect(warnings[0]?.column).toBe("Invoice");
+    });
+
+    it("passes a non-empty Invoice when requireInvoice is set", () => {
+        expect(validateRow(makeRow({ Invoice: "16440" }), 0, { requireInvoice: true })).toEqual([]);
+    });
+
+    it("keeps Invoice optional under the default call", () => {
+        expect(validateRow(makeRow({ Invoice: "" }), 0)).toEqual([]);
+        expect(validateRow(makeRow({ Invoice: "" }), 0, { requireInvoice: false })).toEqual([]);
+    });
+});
+
 describe("validateRow", () => {
     it("reports no warnings for a complete order", () => {
         expect(validateRow(makeRow(), 0)).toEqual([]);

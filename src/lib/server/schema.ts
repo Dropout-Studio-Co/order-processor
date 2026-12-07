@@ -1,6 +1,7 @@
 // MUST be snake_case columns — Better Auth's Drizzle adapter (usePlural: true)
 // rejects camelCase silently (see CLAUDE.md warning #3).
 import { sqliteTable, text, integer, blob, index, uniqueIndex } from "drizzle-orm/sqlite-core";
+import type { InvoiceSource } from "#lib/types/brand-settings.js";
 
 export const users = sqliteTable("users", {
     id: text("id").primaryKey(),
@@ -116,6 +117,7 @@ export const brandSettings = sqliteTable(
         contactPhone: text("contact_phone"),
         merchantId: text("merchant_id"),
         selectedCourier: text("selected_courier"),
+        invoiceSource: text("invoice_source").$type<InvoiceSource>(),
         createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
         updatedAt: integer("updated_at", { mode: "timestamp" }).notNull()
     },

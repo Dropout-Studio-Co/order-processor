@@ -5,6 +5,7 @@
  * malformed call.
  */
 import { z } from "zod";
+import { INVOICE_SOURCES } from "#lib/types/index.js";
 
 const CELL_COLUMNS = [
     "Name",
@@ -93,7 +94,8 @@ export const argSchemas = {
             .object({
                 contactName: z.string().max(200).optional(),
                 contactPhone: z.string().max(60).optional(),
-                merchantId: z.string().max(120).optional()
+                merchantId: z.string().max(120).optional(),
+                invoiceSource: z.enum(INVOICE_SOURCES).optional()
             })
             .refine((v) => Object.keys(v).length > 0, { message: "Empty patch" })
     }),
@@ -104,6 +106,7 @@ export const argSchemas = {
         phoneIndex: z.number().int().min(0),
         amountIndex: z.number().int().min(0),
         noteIndex: z.number().int().min(0).nullable(),
+        invoiceIndex: z.number().int().min(0).nullable().optional(),
         skipFirst: z.number().int().min(0).max(20).default(0),
         skipLast: z.number().int().min(0).max(20).default(0)
     }),

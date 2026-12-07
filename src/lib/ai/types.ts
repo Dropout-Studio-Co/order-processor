@@ -183,6 +183,7 @@ export interface EditorSnapshot {
     rows: SteadFastOrder[];
     rowIds: string[];
     defaults: BatchDefaults;
+    rowOrderIds?: string[];
 }
 
 /**
@@ -215,6 +216,7 @@ export interface CsvMapping {
     phoneIndex: number;
     amountIndex: number;
     noteIndex: number | null;
+    invoiceIndex?: number | null;
     skipFirst: number;
     skipLast: number;
 }

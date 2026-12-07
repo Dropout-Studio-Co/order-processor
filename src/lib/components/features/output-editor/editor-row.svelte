@@ -4,6 +4,7 @@
     import Check from "@lucide/svelte/icons/check";
     import { Copy, Trash2 } from "@lucide/svelte";
     import type { SteadFastOrder } from "#lib/types/index.js";
+    import type { InvoiceSource } from "#lib/types/index.js";
     import { Table } from "#lib/components/ui/index.js";
     import { cn } from "#lib/utils/index.js";
     import EditorCell, { type CellNavigationDirection } from "./editor-cell.svelte";
@@ -14,6 +15,7 @@
         rowIndex: number;
         columns: readonly ColumnDescriptor[];
         batchDefaults: BatchDefaults;
+        invoiceSource: InvoiceSource;
         animateEntry: boolean;
         warningMessages: ReadonlyMap<CellColumn, string>;
         isSelected: boolean;
@@ -29,6 +31,7 @@
         rowIndex,
         columns,
         batchDefaults,
+        invoiceSource,
         animateEntry,
         warningMessages,
         isSelected,
@@ -40,6 +43,8 @@
     }: Props = $props();
 
     const isOverride = (column: CellColumn): boolean => {
+        // Invoice is per-row (never a batch override) in Shopify order id mode.
+        if (column === "Invoice" && invoiceSource === "shopify_order_id") return false;
         if (column in batchDefaults) {
             return row[column as keyof SteadFastOrder] !== batchDefaults[column as keyof BatchDefaults];
         }

@@ -14,7 +14,7 @@
 
     const subtitle = $derived(
         needsMerchantId
-            ? "Enter your Merchant ID in the settings above"
+            ? "Enter your Merchant ID in settings, or switch Invoice Source to Shopify Order ID"
             : disabled
               ? "Choose a courier service to enable upload"
               : "or click to browse"
