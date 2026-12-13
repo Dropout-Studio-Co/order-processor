@@ -51,6 +51,3 @@ migrations/
 .backpassrc.json
 # Vendored Dropout Design System metadata — generated verbatim by dropout-ds-sync.
 vendor/ds-design-system/
-
-# Implementer harness artifacts (brief/result files) — not project source.
-.impl/
