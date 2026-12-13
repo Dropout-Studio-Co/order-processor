@@ -1,6 +1,5 @@
 /**
- * Platform-biometric capability + naming — the single source of truth shared by
- * every product's Settings + Login pages (app-owned port of `ds/adapters/biometric`).
+ * Platform-biometric capability + naming — app-owned port of `ds/adapters/biometric`.
  *
  * The web exposes WHETHER a platform authenticator exists (UVPAA) but NOT which
  * biometric it is — Face ID vs Touch ID is invisible to the WebAuthn API. So the

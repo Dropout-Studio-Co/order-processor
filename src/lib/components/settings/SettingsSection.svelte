@@ -7,7 +7,6 @@
     /**
      * One canonical Settings section card — a contextual raised surface with a
      * header (optional icon chip + title + muted subtitle) and a padded body.
-     * Shared across every product's Settings page so sections line up identically.
      * Pass `header` for trailing header content (e.g. a status pill).
      * The title and trailing header wrap against their allocated space, including
      * narrow desktop panels and enlarged or localized text.
@@ -22,10 +21,10 @@
         ...restProps
     }: {
         title: string;
-        subtitle?: string;
-        icon?: Component<{ class?: string; size?: number }>;
-        header?: Snippet;
-        class?: string;
+        subtitle?: string | undefined;
+        icon?: Component<{ class?: string; size?: number }> | undefined;
+        header?: Snippet | undefined;
+        class?: string | undefined;
         children: Snippet;
     } & HTMLAttributes<HTMLElement> = $props();
 
@@ -36,6 +35,7 @@
     <header class="surface-2 flex flex-wrap items-center gap-3 px-5 py-4 sm:px-6">
         {#if Icon}
             <span
+                aria-hidden="true"
                 class="surface-control text-muted-foreground rounded-control flex size-8 shrink-0 items-center justify-center lg:size-7"
             >
                 <Icon class="size-4 lg:size-3.5" />

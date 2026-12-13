@@ -6,7 +6,6 @@
      * The one in-section Settings save-footer language. Pure layout — it owns the
      * rule: status and actions remain beside each other while their content fits,
      * then wrap within the section. Buttons grow to fill a narrow action row.
-     * Unlike the sticky `SettingsSaveBar`, this footer lives inside its section.
      * `children` is the button(s), typically a `Cta`.
      * Pass `status` for the optional left-side hint (Saving… / Saved / unsaved note).
      */
@@ -15,8 +14,8 @@
         class: className = "",
         children
     }: {
-        status?: Snippet;
-        class?: string;
+        status?: Snippet | undefined;
+        class?: string | undefined;
         children: Snippet;
     } = $props();
 </script>

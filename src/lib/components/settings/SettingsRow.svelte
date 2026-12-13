@@ -20,10 +20,10 @@
         children
     }: {
         label: string;
-        hint?: string;
-        htmlFor?: string;
+        hint?: string | undefined;
+        htmlFor?: string | undefined;
         stacked?: boolean;
-        class?: string;
+        class?: string | undefined;
         children: Snippet;
     } = $props();
 </script>

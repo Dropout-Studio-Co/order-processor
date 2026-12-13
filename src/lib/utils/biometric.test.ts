@@ -8,6 +8,7 @@ import {
 } from "./biometric";
 
 const originalNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
 
 function setUserAgent(userAgent: string) {
     Object.defineProperty(globalThis, "navigator", { value: { userAgent }, configurable: true, writable: true });
@@ -23,7 +24,11 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-    Reflect.deleteProperty(globalThis, "window");
+    if (originalWindow) {
+        Object.defineProperty(globalThis, "window", originalWindow);
+    } else {
+        Reflect.deleteProperty(globalThis, "window");
+    }
     if (originalNavigator) {
         Object.defineProperty(globalThis, "navigator", originalNavigator);
     } else {
@@ -82,6 +87,12 @@ describe("detectPlatform", () => {
     it("returns unknown when neither the hint nor the UA identifies a platform", () => {
         expect(detectPlatform()).toBe("unknown");
         expect(detectPlatform("PlayStation 5")).toBe("unknown");
+    });
+
+    it("returns unknown when navigator itself is unavailable", () => {
+        Reflect.deleteProperty(globalThis, "navigator");
+        expect(detectPlatform()).toBe("unknown");
+        expect(detectPlatform(null)).toBe("unknown");
     });
 });
 
