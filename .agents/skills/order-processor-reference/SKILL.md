@@ -155,7 +155,7 @@ copilot-sidebar.svelte --> chat-client.sendMessage()
 
 ### Design System
 
-**HARD RULE — binding UI law: `~/Desktop/projects/dropout-design-system/GUIDELINES.md`.** Applies automatically to every UI task: theme via tokens, **never recolor a component**, components before custom markup, plus the shadcn-svelte primitive layer (pinned `components.json` preset + blessed kit). Vendored at `src/lib/ds/`, consumed via the `#lib/ds` alias, refreshed with `bun run sync-ds` (never hand-edit); the `@dropout/ds` specifier survives only in vendored doc-comments.
+**HARD RULE — binding UI law: `~/Desktop/projects/ds-design-system/GUIDELINES.md`.** Applies automatically to every UI task: theme via tokens, **never recolor a component**, components before custom markup, plus the shadcn-svelte primitive layer (pinned `components.json` preset + blessed kit). Vendored at `src/lib/ds/`, consumed via the `#lib/ds` alias, refreshed with `bun run sync-ds` (never hand-edit); the `@dropout/ds` specifier survives only in vendored doc-comments.
 
 - **Exports** (`src/lib/ds/index.ts`): `cn` + components `Cta`/`IconButton`/`Heading`/`Eyebrow`/`Input`/`Tile`/`Select`/`StatusBadge`
   plus the `Settings*` set (`SettingsSection`/`SettingsRow`/`SettingsActions`/`SettingsSaveBar`)
@@ -333,7 +333,7 @@ bun run format           # prettier --write
 bun run cf-typegen       # regenerate worker-configuration.d.ts
 
 # Design System (vendored @dropout/ds)
-bun run sync-ds          # rsync ../../dropout-design-system/src/lib/ -> src/lib/ds/ (local mirror of the global dropout-ds-sync)
+bun run sync-ds          # rsync ../../ds-design-system/src/lib/ -> src/lib/ds/ (local mirror of the global dropout-ds-sync)
 
 # Database (Drizzle Kit + D1)
 bun run db:generate      # generate migration SQL from schema changes

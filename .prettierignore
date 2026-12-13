@@ -50,4 +50,4 @@ migrations/
 # here is reverted on the next write and dirties the tree for no gain.
 .backpassrc.json
 # Vendored Dropout Design System metadata — generated verbatim by dropout-ds-sync.
-vendor/dropout-design-system/
+vendor/ds-design-system/
