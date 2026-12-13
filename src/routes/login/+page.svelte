@@ -8,7 +8,7 @@
     import { ArrowLeft, Fingerprint } from "@lucide/svelte";
     import { Heading } from "#lib/components/index.js";
     import { Cta, cn } from "#lib/ds/index.js";
-    import { isPlatformAuthenticatorAvailable, detectPlatform, biometricLabel } from "#lib/ds/adapters/index.js";
+    import { isPlatformAuthenticatorAvailable, detectPlatform, biometricLabel } from "#lib/utils/biometric.js";
 
     let isLoading = $state(false);
     let error = $state<string | null>(null);

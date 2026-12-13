@@ -14,12 +14,10 @@
         cn,
         bodyBase,
         helperBase,
-        metaBase,
-        SettingsSection,
-        SettingsRow,
-        SettingsActions
+        metaBase
     } from "#lib/ds/index.js";
-    import { isPlatformAuthenticatorAvailable, detectPlatform, biometricLabel } from "#lib/ds/adapters/index.js";
+    import { SettingsSection, SettingsRow, SettingsActions } from "#lib/components/settings/index.js";
+    import { isPlatformAuthenticatorAvailable, detectPlatform, biometricLabel } from "#lib/utils/biometric.js";
     import type { PageData, ActionData } from "./$types";
 
     let { data, form }: { data: PageData; form: ActionData } = $props();
