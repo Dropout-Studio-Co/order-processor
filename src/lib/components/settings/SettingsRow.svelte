@@ -22,7 +22,7 @@
         label: string;
         hint?: string | undefined;
         htmlFor?: string | undefined;
-        stacked?: boolean;
+        stacked?: boolean | undefined;
         class?: string | undefined;
         children: Snippet;
     } = $props();
