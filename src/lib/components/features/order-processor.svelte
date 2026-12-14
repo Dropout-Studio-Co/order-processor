@@ -246,7 +246,7 @@
                 "ring-offset-background focus-visible:ring-ring focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
                 isDisabled
                     ? "border-hair cursor-not-allowed opacity-50"
-                    : "border-signal/40 bg-ink-2 hover:border-signal/70 hover:bg-ink-800 cursor-pointer",
+                    : "border-signal/40 bg-ink-2 hover:border-signal/70 hover:bg-accent cursor-pointer",
                 zoneHover && "bg-ink-2 border-signal/60",
                 error && "border-destructive/60"
             )}
