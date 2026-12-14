@@ -1,19 +1,34 @@
 /**
  * Global stylesheet — Tailwind v4 CSS-first.
  *
- * Color / type / space / motion-ease tokens come from @dropout/ds — the single
- * source of visual truth (ink ramp, semantic aliases, editorial layer
- * signal/ink-muted/hair, type scale, fonts, radius, shadows, --ease, shell vars,
- * @custom-variant set, base layer). DS is VENDORED at src/lib/ds (`bun run
- * sync-ds` refreshes it); Tailwind v4 auto-scans src/, so no `@source` is needed.
+ * Color / type / space / motion tokens come from @dropout/ds 4.0.0 — the single
+ * source of visual truth. DS is VENDORED at src/lib/ds (`bun run sync-ds`
+ * refreshes it); Tailwind v4 auto-scans src/, so no `@source` is needed.
  *
- * This file keeps ONLY what DS doesn't cover: tool-specific aliases (--popover,
- * --surface, --courier-accent, --chat-*, copilot-rail) repointed to DS tokens so
- * every existing utility stays strictly monochrome, plus app keyframes, the
- * launcher animation, and view-transition rules. DARK-ONLY (DS canonical theme).
+ * DS owns three sheets, imported in cascade order below:
+ *   - styles/theme.css     — the semantic palette: shadcn color slots on :root and
+ *                            .dark (background/foreground/card/popover/primary/…),
+ *                            fonts, radius, shadows, spacing + their @theme inline
+ *                            mappings.
+ *   - styles/brand.css     — the brand layer ON TOP of theme.css: @custom-variant
+ *                            set (dark/hover/group-hover/touch), the --text-* type
+ *                            scale, leading/radius/duration/ease @theme bridges,
+ *                            editorial shell vars (--content-*, --nav-h,
+ *                            --settings-max, --motion-*), surface/signal/ink/hair/
+ *                            glass aliases, the @layer base reset + focus treatment,
+ *                            and the @utility blocks (field-control, surface-*,
+ *                            duration-*, type-*).
+ *   - styles/animations.css — shared keyframes and the reduced-motion gates.
+ *
+ * This file keeps ONLY what DS doesn't cover: tool-specific aliases (--surface,
+ * --courier-accent, --chat-*, copilot-rail) repointed to DS tokens so every
+ * existing utility stays strictly monochrome, two 3.6.3 token bridges the app
+ * markup still reads, app keyframes, the launcher animation, and view-transition
+ * rules. DARK-ONLY (DS canonical theme).
  */
 @import "tailwindcss";
-@import "./lib/ds/styles/tokens.css";
+@import "./lib/ds/styles/theme.css";
+@import "./lib/ds/styles/brand.css";
 @import "./lib/ds/styles/animations.css";
 @import "tw-animate-css";
 @import "./lib/styles/chat-animations.css";
@@ -26,7 +41,10 @@
    values everywhere. DS owns the semantic palette; we never redefine it.
    ============================================================================= */
 :root {
-    /* shadcn popover + raised surfaces → DS card / faint raised fill */
+    /* shadcn popover + raised surfaces → DS card / faint raised fill. 4.0.0's
+       theme.css maps --color-popover/-foreground (and the whole semantic
+       palette) into @theme inline, so pointing the base variables at DS values
+       is all this app needs; no --color-popover redeclaration here. */
     --popover: var(--card);
     --popover-foreground: var(--card-foreground);
     --surface: var(--card);
@@ -79,6 +97,15 @@
     --status-error-foreground: oklch(0.79 0.09 29);
     --status-error-bg: oklch(0.655 0.105 29 / 0.1);
     --status-error-border: oklch(0.655 0.105 29 / 0.4);
+
+    /* 3.6.3 → 4.0.0 token bridges. These are the ONLY two custom properties the
+       DS dropped that app markup still reads; bridge them here rather than
+       editing markup. `--glass-blur-soft` was `--spacing-glass-blur-soft: 4px`
+       in 3.6.3 (backdrop-blur on the copilot overlays); `--ease` is the
+       app-wide `ease-[var(--ease)]` timing curve, reusing DS's brand
+       --motion-ease so the motion stays on the DS curve. */
+    --glass-blur-soft: 4px;
+    --ease: var(--motion-ease);
 }
 
 /* Ultra-wide containment: keep the editor column readable next to the fixed
@@ -96,11 +123,10 @@
 }
 
 @theme inline {
-    /* shadcn popover + tool-only color utilities. The semantic palette
-       (background/foreground/card/primary/…/destructive/border/input/ring),
-       fonts, radius-*, shadow-*, text-*, and leading-* all come from DS. */
-    --color-popover: var(--popover);
-    --color-popover-foreground: var(--popover-foreground);
+    /* Tool-only color utilities. The semantic palette
+       (background/foreground/card/popover/primary/…/destructive/border/input/ring),
+       fonts, radius-*, shadow-*, text-*, and leading-* all come from DS theme.css
+       and brand.css — never redeclare them here. */
     --color-surface: var(--surface);
     --color-surface-raised: var(--surface-raised);
     --color-border-strong: var(--border-strong);
@@ -212,11 +238,12 @@
     }
 }
 
-/* Stock shadcn controls carry their own focus treatment. The DS `[data-slot]`
-   focus rule (tokens.css) inverts every slotted control to --focus-surface /
-   --focus-foreground, which flips these fields to a near-white surface with dark
-   text the moment they are focused (and back again on blur). Keep the field on the
-   app surface and let the ring + border utilities carry the focus signal instead.
+/* Stock shadcn controls carry their own focus treatment. The DS brand.css
+   `:where(.field-control, button, [role=…], …):focus-visible:not(…)` rule
+   inverts every matched control to --focus-surface / --focus-foreground, which
+   flips these fields to a near-white surface with dark text the moment they are
+   focused (and back again on blur). Keep the field on the app surface and let
+   the ring + border utilities carry the focus signal instead.
    The DS rule's `:where()` contributes (0,0,0), so it is (0,2,0); this rule is
    (0,3,0) and is declared afterwards, so it wins. */
 @layer base {
@@ -224,6 +251,27 @@
     [data-slot="select-trigger"]:focus-visible:not(.field-entry) {
         background-color: var(--background);
         color: var(--foreground);
+    }
+}
+
+/* The same DS brand.css base-layer rule also repaints plain buttons and
+   role=button/checkbox/radio/switch controls on focus (white surface, dark ink in
+   this dark-only app) and cancels their outline. `revert-layer` rolls those two
+   declarations back past the DS base layer so each control keeps whatever its own
+   utilities paint, and the app ring is restored here for keyboard focus. The three
+   classes excluded below opt into their own focus treatment (field surface, surface
+   control, wipe fill) and must keep it. Declared after brand.css at the same
+   (0,2,0) specificity, so it wins on source order. */
+@layer base {
+    :where(button, [role="button"], [role="checkbox"], [role="radio"], [role="switch"]):focus-visible:not(
+            .field-control,
+            .surface-control,
+            .primary-fill-wipe
+        ) {
+        background-color: revert-layer;
+        color: revert-layer;
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
     }
 }
 

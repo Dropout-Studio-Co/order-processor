@@ -93,9 +93,79 @@ describe("design-system import boundary", () => {
         expect(appCss).not.toContain("--color-ink-");
     });
 
+    it("vendors exactly the 11-file DS surface", () => {
+        const vendored = listFiles(vendoredDsDir)
+            .map((path) =>
+                path
+                    .slice(vendoredDsDir.length + 1)
+                    .split(sep)
+                    .join("/")
+            )
+            .sort();
+        expect(vendored).toEqual([...dsSurfaceFiles].sort());
+    });
+
+    it("pins the ds-design-system@4.0.0 manifest", () => {
+        const manifest = readFileSync(join(repoRoot, "vendor", "ds-design-system", "manifest.json"), "utf8");
+        expect(manifest).toContain('"dsVersion": "4.0.0"');
+        expect(manifest).toContain('"fileCount": 11');
+    });
+
     it("keeps the model picker submitting the cloudflareModel form field", () => {
         const settingsPage = readFileSync(join(srcDir, "routes", "settings", "+page.svelte"), "utf8");
         const fieldOccurrences = settingsPage.split('name="cloudflareModel"').length - 1;
         expect(fieldOccurrences).toBe(1);
+    });
+});
+
+/**
+ * Guards the app-owned half of the DS 4.0.0 stylesheet cutover: which DS sheets
+ * app.css pulls in and in what order, the two 3.6.3 custom properties app markup
+ * still reads, and the stock-control border/focus restorations that must survive
+ * the vendored `brand.css` base layer.
+ */
+const appCss = readFileSync(join(srcDir, "app.css"), "utf8");
+/** app.css with whitespace runs collapsed, so these assertions survive reformatting. */
+const compactAppCss = appCss.replace(/\s+/g, " ");
+
+describe("DS 4.0.0 stylesheet cutover", () => {
+    it("imports exactly the DS 4.0.0 sheets, theme → brand → animations, then app layers", () => {
+        expect(compactAppCss).toContain(
+            '@import "tailwindcss"; @import "./lib/ds/styles/theme.css"; @import "./lib/ds/styles/brand.css"; @import "./lib/ds/styles/animations.css"; @import "tw-animate-css"; @import "./lib/styles/chat-animations.css";'
+        );
+        // The full DS sheet set app.css pulls in: an equality (not a contains) so a
+        // reintroduced 3.6.3 sheet fails here as loudly as a missing 4.0.0 one.
+        const importedDsSheets = [...appCss.matchAll(/@import\s+"\.\/lib\/ds\/styles\/([a-z-]+)\.css";/g)].map(
+            (match) => match[1]
+        );
+        expect(importedDsSheets).toEqual(["theme", "brand", "animations"]);
+    });
+
+    it("bridges the 3.6.3 custom properties the app markup still reads", () => {
+        expect(compactAppCss).toContain("--glass-blur-soft: 4px;");
+        expect(compactAppCss).toContain("--ease: var(--motion-ease);");
+    });
+
+    it("keeps the blanket border reset restored on .border and stock controls", () => {
+        expect(compactAppCss).toContain("@apply border-none;");
+        expect(compactAppCss).toContain(
+            '.border, [data-slot="input"], [data-slot="select-trigger"] { --tw-border-style: solid; }'
+        );
+    });
+
+    it("keeps stock fields on the app surface when focused", () => {
+        expect(compactAppCss).toContain(
+            '[data-slot="input"]:focus-visible:not(.field-entry), [data-slot="select-trigger"]:focus-visible:not(.field-entry) { background-color: var(--background); color: var(--foreground); }'
+        );
+    });
+
+    it("keeps the brand.css focus inversion off plain buttons and restores their ring", () => {
+        expect(compactAppCss).toMatch(
+            /:where\(button, \[role="button"\], \[role="checkbox"\], \[role="radio"\], \[role="switch"\]\):focus-visible:not\(\s*\.field-control,\s*\.surface-control,\s*\.primary-fill-wipe\s*\)\s*\{\s*background-color: revert-layer;\s*color: revert-layer;\s*outline: 2px solid var\(--ring\);\s*outline-offset: 2px;/
+        );
+    });
+
+    it("keeps the iOS 16px anti-zoom floor unlayered", () => {
+        expect(compactAppCss).toContain("@supports (-webkit-touch-callout: none)");
     });
 });
