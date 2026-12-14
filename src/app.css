@@ -140,9 +140,10 @@
         @apply border-none;
     }
     /* The blanket `border-none` above strips the border style from every element,
-       so stock controls that paint their own edges (`border-input` on Input and
-       Select.Trigger) render borderless. Restore the utility's style variable on
-       exactly those controls. */
+       so `.border` utilities and stock controls that paint their own edges
+       (`border-input` on Input and Select.Trigger) render borderless. Restore
+       `--tw-border-style: solid` on the `.border` utilities and exactly those
+       controls. */
     .border,
     [data-slot="input"],
     [data-slot="select-trigger"] {

@@ -267,17 +267,19 @@
                             <span class="min-w-0 truncate">{selectedModelLabel}</span>
                         </Select.Trigger>
                         <Select.Content
-                            class="max-h-[min(18rem,var(--bits-select-content-available-height))] w-(--bits-select-anchor-width) max-w-(--bits-select-content-available-width) p-1"
+                            class="max-h-[min(18rem,var(--bits-select-content-available-height))] w-(--bits-select-anchor-width) max-w-(--bits-select-content-available-width)"
                         >
-                            {#each selectModelOptions as option (option.value)}
-                                <Select.Item
-                                    value={option.value}
-                                    label={option.label}
-                                    class="*:min-w-0 *:wrap-anywhere *:whitespace-normal pointer-coarse:min-h-11"
-                                >
-                                    {option.label}
-                                </Select.Item>
-                            {/each}
+                            <Select.Group>
+                                {#each selectModelOptions as option (option.value)}
+                                    <Select.Item
+                                        value={option.value}
+                                        label={option.label}
+                                        class="*:min-w-0 *:wrap-anywhere *:whitespace-normal pointer-coarse:min-h-11"
+                                    >
+                                        {option.label}
+                                    </Select.Item>
+                                {/each}
+                            </Select.Group>
                         </Select.Content>
                     </Select.Root>
                 </div>

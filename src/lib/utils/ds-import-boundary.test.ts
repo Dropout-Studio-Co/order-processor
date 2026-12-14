@@ -57,6 +57,7 @@ function importedSpecifiers(contents: string): string[] {
 
 /** Map an app import specifier to the vendored DS file it resolves to. */
 function dsSurfaceFile(specifier: string): string | undefined {
+    if (specifier === "#lib/ds") return "index.ts";
     if (!specifier.startsWith(dsImportPrefix)) return undefined;
     const path = specifier.slice(dsImportPrefix.length).replace(/[?#].*$/, "");
     return path.endsWith(".js") ? `${path.slice(0, -".js".length)}.ts` : path;
@@ -67,6 +68,11 @@ const sourceFiles = listFiles(srcDir).filter((path) => !path.startsWith(vendored
 describe("design-system import boundary", () => {
     it("scans the app sources", () => {
         expect(sourceFiles.length).toBeGreaterThan(20);
+    });
+
+    it("treats the bare vendored barrel as off-limits", () => {
+        expect(dsSurfaceFile("#lib/ds")).toBe("index.ts");
+        expect(dsSurfaceFiles.has("index.ts")).toBe(false);
     });
 
     it("imports only the 11-file DS signature surface outside src/lib/ds", () => {
