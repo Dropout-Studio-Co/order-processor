@@ -1,7 +1,6 @@
 <script lang="ts">
-    import type { Snippet } from "svelte";
     import { cn } from "#lib/utils/index.js";
-    import { labelBase, helperBase } from "#lib/ds/index.js";
+    import type { Snippet } from "svelte";
 
     /**
      * One settings field row. Label and control share a row while both have
@@ -30,9 +29,9 @@
 
 <div class={cn("flex gap-x-8 gap-y-2.5", stacked ? "flex-col" : "flex-wrap items-center", className)}>
     <div class={cn("flex min-w-0 flex-col gap-1 wrap-anywhere", !stacked && "basis-60")}>
-        <label for={htmlFor} class={cn(labelBase, "mb-0")}>{label}</label>
+        <label for={htmlFor} class="text-micro text-muted-foreground mb-0 block uppercase">{label}</label>
         {#if hint}
-            <span class={cn(helperBase, "text-muted-foreground")}>{hint}</span>
+            <span class="text-caption text-muted-foreground leading-relaxed text-pretty">{hint}</span>
         {/if}
     </div>
     <div class={cn("w-full min-w-0", !stacked && "flex-1 basis-60")}>

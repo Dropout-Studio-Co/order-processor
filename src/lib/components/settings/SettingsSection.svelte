@@ -2,7 +2,7 @@
     import type { Component, Snippet } from "svelte";
     import type { HTMLAttributes } from "svelte/elements";
     import { cn } from "#lib/utils/index.js";
-    import { Heading, helperBase } from "#lib/ds/index.js";
+    import { Heading } from "#lib/ds/signature/index.js";
 
     /**
      * One canonical Settings section card — a contextual raised surface with a
@@ -44,7 +44,7 @@
         <div class="flex min-w-0 flex-1 basis-48 flex-col gap-1 wrap-anywhere">
             <Heading as="h2" size="title-sm" class="lg:text-subtitle whitespace-normal">{title}</Heading>
             {#if subtitle}
-                <span class={cn(helperBase, "text-muted-foreground")}>{subtitle}</span>
+                <span class="text-caption text-muted-foreground leading-relaxed text-pretty">{subtitle}</span>
             {/if}
         </div>
         {#if header}

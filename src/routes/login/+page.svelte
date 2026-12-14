@@ -7,7 +7,8 @@
     import { PUBLIC_GOOGLE_CLIENT_ID } from "$app/env/public";
     import { ArrowLeft, Fingerprint } from "@lucide/svelte";
     import { Heading } from "#lib/components/index.js";
-    import { Cta, cn } from "#lib/ds/index.js";
+    import { Cta } from "#lib/ds/signature/index.js";
+    import { cn } from "#lib/ds/utils.js";
     import { isPlatformAuthenticatorAvailable, detectPlatform, biometricLabel } from "#lib/utils/biometric.js";
 
     let isLoading = $state(false);

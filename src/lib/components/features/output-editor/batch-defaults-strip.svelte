@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Eyebrow } from "#lib/ds/index.js";
+    import { Eyebrow } from "#lib/ds/signature/index.js";
     import { Input } from "#lib/components/ui/input/index.js";
     import { cn } from "#lib/utils/index.js";
     import type { InvoiceSource } from "#lib/types/index.js";

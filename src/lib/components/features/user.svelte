@@ -2,7 +2,7 @@
     import { authClient } from "#lib/auth-client.js";
     import { cn } from "#lib/utils/index.js";
     import * as Tooltip from "#lib/components/ui/tooltip/index.js";
-    import { IconButton } from "#lib/ds/index.js";
+    import { IconButton } from "#lib/ds/signature/index.js";
     import { Power, Settings, User } from "@lucide/svelte";
     import type { CurrentUser } from "#lib/types/index.js";
 

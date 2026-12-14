@@ -1,7 +1,7 @@
 <script lang="ts">
     import { CHANGELOG_ENTRIES, type ChangelogEntry } from "#lib/data/changelog.js";
     import { reveal } from "#lib/motion/index.js";
-    import { Heading, Eyebrow } from "#lib/ds/index.js";
+    import { Heading, Eyebrow } from "#lib/ds/signature/index.js";
 
     type ChangelogGroup = {
         date: string;
