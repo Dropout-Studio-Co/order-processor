@@ -180,7 +180,7 @@
     <header class="flex flex-col gap-2.5">
         <Eyebrow>Settings</Eyebrow>
         <Heading as="h1" size="title-lg" weight={600} class="lg:text-title">Settings</Heading>
-        <p class={cn("text-body leading-body text-foreground", "max-w-prose")}>
+        <p class="text-body leading-body text-foreground max-w-prose">
             The Copilot runs on <span class="text-foreground">your own</span> Cloudflare account. Connecting an account
             is <span class="text-foreground">required</span> to use it.
         </p>
@@ -222,7 +222,7 @@
                     spellcheck="false"
                     class="h-9 w-full pointer-coarse:h-11"
                 />
-                <p class={cn("text-caption text-muted-foreground leading-relaxed text-pretty", "mt-2")}>
+                <p class="text-caption text-muted-foreground mt-2 leading-relaxed text-pretty">
                     {#if connected}
                         Stored: <span class="text-foreground break-all">{data.maskedToken}</span> — leave blank to keep it.
                     {:else}
@@ -242,7 +242,7 @@
                     spellcheck="false"
                     class="h-9 w-full pointer-coarse:h-11"
                 />
-                <p class={cn("text-caption text-muted-foreground leading-relaxed text-pretty", "mt-2")}>
+                <p class="text-caption text-muted-foreground mt-2 leading-relaxed text-pretty">
                     Found in the right sidebar of any account page in the Cloudflare dashboard.
                 </p>
             </SettingsRow>
@@ -262,18 +262,26 @@
                     <Select.Root type="single" name="cloudflareModel" bind:value={model} items={selectModelOptions}>
                         <Select.Trigger
                             id="cf-model"
-                            class="w-full data-[size=default]:h-9 pointer-coarse:data-[size=default]:h-11"
+                            class="min-w-0 flex-1 data-[size=default]:h-9 pointer-coarse:data-[size=default]:h-11"
                         >
-                            <span data-slot="select-value" class="min-w-0 truncate">{selectedModelLabel}</span>
+                            <span class="min-w-0 truncate">{selectedModelLabel}</span>
                         </Select.Trigger>
-                        <Select.Content class="max-h-[min(18rem,var(--bits-select-content-available-height))]">
+                        <Select.Content
+                            class="max-h-[min(18rem,var(--bits-select-content-available-height))] w-(--bits-select-anchor-width) max-w-(--bits-select-content-available-width) p-1"
+                        >
                             {#each selectModelOptions as option (option.value)}
-                                <Select.Item value={option.value} label={option.label}>{option.label}</Select.Item>
+                                <Select.Item
+                                    value={option.value}
+                                    label={option.label}
+                                    class="*:min-w-0 *:wrap-anywhere *:whitespace-normal pointer-coarse:min-h-11"
+                                >
+                                    {option.label}
+                                </Select.Item>
                             {/each}
                         </Select.Content>
                     </Select.Root>
                 </div>
-                <p class={cn("text-caption text-muted-foreground leading-relaxed text-pretty", "mt-2")}>
+                <p class="text-caption text-muted-foreground mt-2 leading-relaxed text-pretty">
                     Kimi K2.6 is recommended. Others are experimental and may be less reliable.
                 </p>
             </SettingsRow>
@@ -288,7 +296,7 @@
 
             <SettingsActions>
                 {#snippet status()}
-                    <p class={cn("text-caption text-muted-foreground leading-relaxed text-pretty", "max-w-prose")}>
+                    <p class="text-caption text-muted-foreground max-w-prose leading-relaxed text-pretty">
                         Create a token at
                         <a
                             href="https://dash.cloudflare.com/profile/api-tokens"
@@ -318,8 +326,8 @@
         {#if connected}
             <div class="border-hair flex flex-col gap-3 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
                 <div class="min-w-0">
-                    <p class={cn("text-body leading-body text-foreground", "font-medium")}>Disconnect</p>
-                    <p class={cn("text-caption text-muted-foreground leading-relaxed text-pretty", "mt-1 max-w-prose")}>
+                    <p class="text-body leading-body text-foreground font-medium">Disconnect</p>
+                    <p class="text-caption text-muted-foreground mt-1 max-w-prose leading-relaxed text-pretty">
                         Removes your saved token and account ID. The AI features stay off until you reconnect.
                     </p>
                 </div>
@@ -371,7 +379,7 @@
             {#if passkeysLoading}
                 <p class="text-caption text-muted-foreground leading-relaxed text-pretty">Loading…</p>
             {:else if passkeys.length === 0}
-                <p class={cn("text-caption text-muted-foreground leading-relaxed text-pretty", "max-w-prose")}>
+                <p class="text-caption text-muted-foreground max-w-prose leading-relaxed text-pretty">
                     Not set up yet. Add {biometricName} to sign in without Google.
                 </p>
             {:else}

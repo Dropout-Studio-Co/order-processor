@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
@@ -12,13 +12,29 @@ import { describe, expect, it } from "vitest";
  * shadcn-svelte primitives instead. Vendored files under `src/lib/ds/` may still
  * reference each other freely.
  *
- * The banned specifiers are assembled at runtime so this guard never trips on its
- * own source (a repo-wide search for them must come back empty).
+ * The allowlist is the 11-file ds-design-system@4.0.0 public surface. Everything
+ * else under `#lib/ds/` — the barrel (`index.ts` / `index.js`), the legacy style
+ * recipes, the `ui/` kit — is off limits to app code.
  */
 const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
 const srcDir = join(repoRoot, "src");
 const vendoredDsDir = join(srcDir, "lib", "ds");
-const bannedImportSpecifiers = [`#lib/ds/${"index.js"}`, `#lib/ds/styles/${"recipes"}`];
+const dsImportPrefix = "#lib/ds/";
+
+/** The only vendored DS files app code may reach. */
+const dsSurfaceFiles = new Set([
+    "signature/Cta.svelte",
+    "signature/Eyebrow.svelte",
+    "signature/Heading.svelte",
+    "signature/IconButton.svelte",
+    "signature/StatusBadge.svelte",
+    "signature/index.ts",
+    "styles/animations.css",
+    "styles/brand.css",
+    "styles/theme.css",
+    "tv.ts",
+    "utils.ts"
+]);
 
 function listFiles(dir: string, found: string[] = []): string[] {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -39,18 +55,26 @@ function importedSpecifiers(contents: string): string[] {
     return specifiers;
 }
 
-const sourceFiles = listFiles(srcDir).filter((path) => !path.startsWith(vendoredDsDir + "/"));
+/** Map an app import specifier to the vendored DS file it resolves to. */
+function dsSurfaceFile(specifier: string): string | undefined {
+    if (!specifier.startsWith(dsImportPrefix)) return undefined;
+    const path = specifier.slice(dsImportPrefix.length).replace(/[?#].*$/, "");
+    return path.endsWith(".js") ? `${path.slice(0, -".js".length)}.ts` : path;
+}
+
+const sourceFiles = listFiles(srcDir).filter((path) => !path.startsWith(vendoredDsDir + sep));
 
 describe("design-system import boundary", () => {
     it("scans the app sources", () => {
         expect(sourceFiles.length).toBeGreaterThan(20);
     });
 
-    it("imports no legacy DS barrel or style recipes outside src/lib/ds", () => {
+    it("imports only the 11-file DS signature surface outside src/lib/ds", () => {
         const offenders: string[] = [];
         for (const file of sourceFiles) {
             for (const specifier of importedSpecifiers(readFileSync(file, "utf8"))) {
-                if (bannedImportSpecifiers.some((banned) => specifier.startsWith(banned))) {
+                const target = dsSurfaceFile(specifier);
+                if (target !== undefined && !dsSurfaceFiles.has(target)) {
                     offenders.push(`${file} -> ${specifier}`);
                 }
             }

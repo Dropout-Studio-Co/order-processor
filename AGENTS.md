@@ -12,7 +12,7 @@ SvelteKit 5/Cloudflare Workers tool that converts Shopify order CSV data into co
 
 ## Design system and UI
 
-- Components come from `#lib/ds/signature/index.js` (`Cta`, `Eyebrow`, `Heading`, `IconButton`, `StatusBadge`, `Tile`) and the DS `cn` comes from `#lib/ds/utils.js` (it understands the custom `text-*` size scale; the plain `#lib/utils` `cn` does not). The vendored barrel `#lib/ds/index.js` and its legacy style-string recipe helpers are no longer consumer entry points — inline the Tailwind utilities instead.
+- Components come from `#lib/ds/signature/index.js` (`Cta`, `Eyebrow`, `Heading`, `IconButton`, `StatusBadge`) and the DS `cn` comes from `#lib/ds/utils.js` (it understands the custom `text-*` size scale; the plain `#lib/utils` `cn` does not). The vendored barrel `#lib/ds/index.js` and its legacy style-string recipe helpers are no longer consumer entry points — inline the Tailwind utilities instead.
 - Controls are stock `shadcn-svelte` (`nova` preset per `components.json`) in `src/lib/components/ui/`, including `select` and its transitive `separator`. Add more with `bunx --bun shadcn-svelte@latest add <name> --yes` and leave the generated files unmodified.
 - `src/app.css` still imports `./lib/ds/styles/tokens.css` and `./lib/ds/styles/animations.css` until the DS 4.0.0 style cutover; keep the unlayered iOS 16px anti-zoom rule and the stock-control focus treatment intact.
 - `src/lib/utils/ds-import-boundary.test.ts` enforces all of the above (no `#lib/ds/index.js` or `#lib/ds/styles/recipes` imports outside `src/lib/ds/`, no removed ink-ramp custom properties in `app.css`, `name="cloudflareModel"` preserved on the settings model picker).

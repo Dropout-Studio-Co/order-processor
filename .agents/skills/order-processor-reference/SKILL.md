@@ -157,7 +157,7 @@ copilot-sidebar.svelte --> chat-client.sendMessage()
 
 **HARD RULE — binding UI law: `~/Desktop/projects/ds-design-system/GUIDELINES.md`.** Applies automatically to every UI task: theme via tokens, **never recolor a component**, components before custom markup, plus the shadcn-svelte primitive layer (pinned `components.json` preset + blessed kit). Vendored at `src/lib/ds/`, refreshed with `bun run sync-ds` (never hand-edit); the `@dropout/ds` specifier survives only in vendored doc-comments.
 
-- **Consumed surface** (the DS 4.0.0 signature surface): `#lib/ds/signature/index.js` — `Cta`, `Eyebrow`, `Heading`, `IconButton`, `StatusBadge`, `Tile` — plus `cn` from `#lib/ds/utils.js`. The vendored barrel (`src/lib/ds/index.ts`) and its legacy style-string recipes (`src/lib/ds/styles/recipes.ts`: `inputBase`, `selectBase`, `labelBase`, `bodyBase`, `helperBase`, `metaBase`, `tile*`, `pill*`) are **not** consumer entry points: inline the equivalent Tailwind utilities at the call site. Enforced by `src/lib/utils/ds-import-boundary.test.ts`.
+- **Consumed surface** (matching the DS 4.0.0 signature file set): `#lib/ds/signature/index.js` — `Cta`, `Eyebrow`, `Heading`, `IconButton`, `StatusBadge` — plus `cn` from `#lib/ds/utils.js`. The vendored barrel (`src/lib/ds/index.ts`) and its legacy style-string recipes (`src/lib/ds/styles/recipes.ts`: `inputBase`, `selectBase`, `labelBase`, `bodyBase`, `helperBase`, `metaBase`, `tile*`, `pill*`) are **not** consumer entry points: inline the equivalent Tailwind utilities at the call site. Enforced by `src/lib/utils/ds-import-boundary.test.ts`.
 - **Platform/biometric helpers** live in `src/lib/utils/biometric.ts` (`isPlatformAuthenticatorAvailable`, `detectPlatform`, `biometricLabel`/`biometricLabelFor`, type `Platform`) and back the device-aware Face ID / Touch ID labels.
 - **Tokens**: color/type/space/motion-ease CSS vars live in `src/lib/ds/styles/tokens.css`
   (+ optional `animations.css`), `@import`ed once at the top of `app.css` (retired by the DS 4.0.0 style
@@ -260,7 +260,7 @@ src/
   lib/
     auth-client.ts                       -- Better Auth client (`authClient`) with `passkeyClient()` + `oneTapClient()` plugins; re-exports `{ signIn, signOut, useSession }` (passkey sign-in via `authClient.signIn.passkey()`, One Tap via `authClient.oneTap()`)
     assets/                              -- static assets (upload.gif, steadfast.png)
-    ds/                                  -- vendored @dropout/ds 4.0.0 (never hand-edit; NOT imported via the barrel): signature/ (Cta/Eyebrow/Heading/IconButton/StatusBadge/Tile + index.ts), styles/ (tokens.css + animations.css → still imported by app.css; recipes.ts is not a consumer entry point), utils.ts (DS cn with extended text-* scale)
+    ds/                                  -- vendored @dropout/ds 3.6.3 today (the 4.0.0 file cutover lands in a later PR; never hand-edit; NOT imported via the barrel): signature/ (Cta/Eyebrow/Heading/IconButton/StatusBadge + index.ts), styles/ (tokens.css + animations.css → still imported by app.css; recipes.ts is not a consumer entry point), utils.ts (DS cn with extended text-* scale)
     api/
       client.ts                          -- typed api object (get/patch/delete) + debounceSync
     ai/                                  -- AI Copilot (client): types, schemas (Zod), tools-catalog, prompts, context,
