@@ -160,9 +160,19 @@ describe("DS 4.0.0 stylesheet cutover", () => {
     });
 
     it("keeps the brand.css focus inversion off plain buttons and restores their ring", () => {
+        expect(compactAppCss).not.toContain("revert-layer");
         expect(compactAppCss).toMatch(
-            /:where\(button, \[role="button"\], \[role="checkbox"\], \[role="radio"\], \[role="switch"\]\):focus-visible:not\(\s*\.field-control,\s*\.surface-control,\s*\.primary-fill-wipe\s*\)\s*\{\s*background-color: revert-layer;\s*color: revert-layer;\s*outline: 2px solid var\(--ring\);\s*outline-offset: 2px;/
+            /:where\(button, \[role="button"\], \[role="checkbox"\], \[role="radio"\], \[role="switch"\]\):focus-visible:not\(\s*\.field-control,\s*\.surface-control,\s*\.primary-fill-wipe\s*\)\s*\{\s*background-color: transparent;\s*color: inherit;\s*outline: 2px solid var\(--ring\);\s*outline-offset: 2px;/
         );
+        // Stock fields restate their ink AFTER the button reset: same `@layer base`,
+        // same (0,2,0) specificity, so source order keeps them on --foreground
+        // instead of inheriting the button reset's `inherit`.
+        const buttonResetIndex = compactAppCss.indexOf(":where(button,");
+        const fieldInkRule =
+            '[data-slot="input"]:focus-visible, [data-slot="select-trigger"]:focus-visible { color: var(--foreground); }';
+        const fieldInkIndex = compactAppCss.indexOf(fieldInkRule);
+        expect(buttonResetIndex).toBeGreaterThan(-1);
+        expect(fieldInkIndex).toBeGreaterThan(buttonResetIndex);
     });
 
     it("keeps the iOS 16px anti-zoom floor unlayered", () => {

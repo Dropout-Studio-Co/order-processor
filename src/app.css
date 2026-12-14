@@ -256,22 +256,31 @@
 
 /* The same DS brand.css base-layer rule also repaints plain buttons and
    role=button/checkbox/radio/switch controls on focus (white surface, dark ink in
-   this dark-only app) and cancels their outline. `revert-layer` rolls those two
-   declarations back past the DS base layer so each control keeps whatever its own
-   utilities paint, and the app ring is restored here for keyboard focus. The three
-   classes excluded below opt into their own focus treatment (field surface, surface
-   control, wipe fill) and must keep it. Declared after brand.css at the same
-   (0,2,0) specificity, so it wins on source order. */
+   this dark-only app) and cancels their outline. Reset those two declarations to
+   Tailwind v4 Preflight's own values — `background-color: transparent` /
+   `color: inherit` — so each control keeps whatever its utilities paint (and never
+   rolls back to the UA `ButtonFace`), and restore the app ring here for keyboard
+   focus. The three classes excluded below opt into their own focus treatment
+   (field surface, surface control, wipe fill) and must keep it. Declared after
+   brand.css at the same (0,2,0) specificity, so it wins on source order. */
 @layer base {
     :where(button, [role="button"], [role="checkbox"], [role="radio"], [role="switch"]):focus-visible:not(
             .field-control,
             .surface-control,
             .primary-fill-wipe
         ) {
-        background-color: revert-layer;
-        color: revert-layer;
+        background-color: transparent;
+        color: inherit;
         outline: 2px solid var(--ring);
         outline-offset: 2px;
+    }
+
+    /* Stock fields restate their ink AFTER the button reset above: same layer,
+       same (0,2,0) specificity, so source order keeps focused inputs and select
+       triggers on --foreground instead of the reset's `inherit`. */
+    [data-slot="input"]:focus-visible,
+    [data-slot="select-trigger"]:focus-visible {
+        color: var(--foreground);
     }
 }
 
