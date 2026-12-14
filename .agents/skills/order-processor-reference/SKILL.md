@@ -17,22 +17,22 @@ SvelteKit application that converts Shopify order export CSVs into courier-ready
 
 ## Tech Stack
 
-| Layer           | Technology                                                                                                                                                                                 |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Framework       | SvelteKit 3.x (Svelte 5 with runes)                                                                                                                                                        |
-| Language        | TypeScript 6.x (strict mode, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`)                                                                                                     |
-| Styling         | Tailwind CSS 4.x (`@tailwindcss/vite`) + design tokens from vendored `@dropout/ds`                                                                                                         |
-| Design System   | `@dropout/ds` vendored at `src/lib/ds/`, imported via `#lib/ds` (tokens + primitives)                                                                                                      |
-| UI Components   | shadcn-svelte (new-york, zinc) + CVA in `src/lib/components/ui/` (coexists with the DS)                                                                                                    |
-| Auth            | Better Auth (Drizzle adapter) — Google OAuth + Google One Tap + passkey/WebAuthn biometrics                                                                                                |
-| Database        | Cloudflare D1 (SQLite) via Drizzle ORM                                                                                                                                                     |
-| CSV Parsing     | PapaParse                                                                                                                                                                                  |
-| Excel Export    | SheetJS (`xlsx`)                                                                                                                                                                           |
-| Deployment      | Cloudflare Workers (adapter-cloudflare)                                                                                                                                                    |
-| AI Copilot      | Bring-your-own Workers AI — inference runs on each user's OWN Cloudflare account via the REST API (single user-picked model), Zod tool schemas                                             |
-| AI RAG          | Cloudflare Vectorize (`order-processor-kb`, owner's index) + qwen3 query embeddings (`@cf/qwen/qwen3-embedding-0.6b`, user's account) + bge-reranker-base cross-encoder (owner's `env.AI`) |
-| Package Manager | Bun                                                                                                                                                                                        |
-| Linting         | ESLint 10 flat config + Prettier                                                                                                                                                           |
+| Layer           | Technology                                                                                                                                                                                     |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework       | SvelteKit 3.x (Svelte 5 with runes)                                                                                                                                                            |
+| Language        | TypeScript 6.x (strict mode, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`)                                                                                                         |
+| Styling         | Tailwind CSS 4.x (`@tailwindcss/vite`) + design tokens from vendored `@dropout/ds`                                                                                                             |
+| Design System   | `@dropout/ds` vendored at `src/lib/ds/`; consumers import only the signature surface (`#lib/ds/signature/index.js`) and `cn` (`#lib/ds/utils.js`); tokens still arrive via `styles/tokens.css` |
+| UI Components   | Stock shadcn-svelte (`nova`, zinc) in `src/lib/components/ui/` — including `select` and its transitive `separator` — coexisting with the DS signature components                               |
+| Auth            | Better Auth (Drizzle adapter) — Google OAuth + Google One Tap + passkey/WebAuthn biometrics                                                                                                    |
+| Database        | Cloudflare D1 (SQLite) via Drizzle ORM                                                                                                                                                         |
+| CSV Parsing     | PapaParse                                                                                                                                                                                      |
+| Excel Export    | SheetJS (`xlsx`)                                                                                                                                                                               |
+| Deployment      | Cloudflare Workers (adapter-cloudflare)                                                                                                                                                        |
+| AI Copilot      | Bring-your-own Workers AI — inference runs on each user's OWN Cloudflare account via the REST API (single user-picked model), Zod tool schemas                                                 |
+| AI RAG          | Cloudflare Vectorize (`order-processor-kb`, owner's index) + qwen3 query embeddings (`@cf/qwen/qwen3-embedding-0.6b`, user's account) + bge-reranker-base cross-encoder (owner's `env.AI`)     |
+| Package Manager | Bun                                                                                                                                                                                            |
+| Linting         | ESLint 10 flat config + Prettier                                                                                                                                                               |
 
 ## Core Architecture
 
@@ -155,23 +155,23 @@ copilot-sidebar.svelte --> chat-client.sendMessage()
 
 ### Design System
 
-**HARD RULE — binding UI law: `~/Desktop/projects/ds-design-system/GUIDELINES.md`.** Applies automatically to every UI task: theme via tokens, **never recolor a component**, components before custom markup, plus the shadcn-svelte primitive layer (pinned `components.json` preset + blessed kit). Vendored at `src/lib/ds/`, consumed via the `#lib/ds` alias, refreshed with `bun run sync-ds` (never hand-edit); the `@dropout/ds` specifier survives only in vendored doc-comments.
+**HARD RULE — binding UI law: `~/Desktop/projects/ds-design-system/GUIDELINES.md`.** Applies automatically to every UI task: theme via tokens, **never recolor a component**, components before custom markup, plus the shadcn-svelte primitive layer (pinned `components.json` preset + blessed kit). Vendored at `src/lib/ds/`, refreshed with `bun run sync-ds` (never hand-edit); the `@dropout/ds` specifier survives only in vendored doc-comments.
 
-- **Exports** (`src/lib/ds/index.ts`): `cn` + components `Cta`/`IconButton`/`Heading`/`Eyebrow`/`Input`/`Tile`/`Select`/`StatusBadge`
-  plus the `Settings*` set (`SettingsSection`/`SettingsRow`/`SettingsActions`/`SettingsSaveBar`)
-    - style-string helpers (`inputBase`, `labelBase`, `bodyBase`, `helperBase`, `metaBase`,
-      `tileBase`/`tileSelected`/`tileUnselected`, `pillBase`/`pillSelected`/`pillUnselected`)
-    - platform/biometric helpers (`isPlatformAuthenticatorAvailable`, `detectPlatform`,
-      `biometricLabel`/`biometricLabelFor`, type `Platform`) — back the device-aware Face ID / Touch ID labels.
+- **Consumed surface** (the DS 4.0.0 signature surface): `#lib/ds/signature/index.js` — `Cta`, `Eyebrow`, `Heading`, `IconButton`, `StatusBadge`, `Tile` — plus `cn` from `#lib/ds/utils.js`. The vendored barrel (`src/lib/ds/index.ts`) and its legacy style-string recipes (`src/lib/ds/styles/recipes.ts`: `inputBase`, `selectBase`, `labelBase`, `bodyBase`, `helperBase`, `metaBase`, `tile*`, `pill*`) are **not** consumer entry points: inline the equivalent Tailwind utilities at the call site. Enforced by `src/lib/utils/ds-import-boundary.test.ts`.
+- **Platform/biometric helpers** live in `src/lib/utils/biometric.ts` (`isPlatformAuthenticatorAvailable`, `detectPlatform`, `biometricLabel`/`biometricLabelFor`, type `Platform`) and back the device-aware Face ID / Touch ID labels.
 - **Tokens**: color/type/space/motion-ease CSS vars live in `src/lib/ds/styles/tokens.css`
-  (+ optional `animations.css`), `@import`ed once at the top of `app.css`. Use the custom
-  `text-{micro,caption,label,body,…,display}` size scale and semantic colors like `text-ink-muted`.
-- **Two `cn()` (gotcha)**: the DS `cn` (`#lib/ds`) extends tailwind-merge to treat the custom
+  (+ optional `animations.css`), `@import`ed once at the top of `app.css` (retired by the DS 4.0.0 style
+  cutover). Use the custom `text-{micro,caption,label,body,…,display}` size scale and semantic colors
+  like `text-ink-muted`.
+- **Two `cn()` (gotcha)**: the DS `cn` (`#lib/ds/utils.js`) extends tailwind-merge to treat the custom
   `text-*` literals as a `font-size` group; the plain `cn` (`#lib/utils`) does not. In DS markup
   that mixes a custom size with a color, use the DS `cn` or the size is **silently dropped**.
-- **Hybrid UI**: shadcn-svelte primitives still live in `src/lib/components/ui/` (button, dialog,
-  table, tooltip, input…) and coexist with the DS — both valid; prefer DS tokens/primitives for new
-  surfaces. Propagation playbook: `~/Desktop/projects/mind-palace/playbooks/implement-dropout-ds.md`.
+- **Stock primitives**: shadcn-svelte (`nova` preset, zinc, lucide — see `components.json`) lives in
+  `src/lib/components/ui/` (`button`, `dialog`, `alert-dialog`, `table`, `tooltip`, `input`, `select`
+  with its transitive `separator`, …). Add more with
+  `bunx --bun shadcn-svelte@latest add <name> --yes` and leave the generated files unmodified. They
+  coexist with the DS signature components — both valid; prefer DS tokens/primitives for new surfaces.
+  Propagation playbook: `~/Desktop/projects/mind-palace/playbooks/implement-dropout-ds.md`.
 
 ### Motion
 
@@ -260,7 +260,7 @@ src/
   lib/
     auth-client.ts                       -- Better Auth client (`authClient`) with `passkeyClient()` + `oneTapClient()` plugins; re-exports `{ signIn, signOut, useSession }` (passkey sign-in via `authClient.signIn.passkey()`, One Tap via `authClient.oneTap()`)
     assets/                              -- static assets (upload.gif, steadfast.png)
-    ds/                                  -- vendored @dropout/ds (import via #lib/ds): index.ts (cn + Cta/IconButton/Heading/Eyebrow/Input/Tile + Settings* + style/biometric helpers), components/, styles/ (tokens.css + animations.css → imported by app.css), utils.ts (DS cn with extended text-* scale)
+    ds/                                  -- vendored @dropout/ds 4.0.0 (never hand-edit; NOT imported via the barrel): signature/ (Cta/Eyebrow/Heading/IconButton/StatusBadge/Tile + index.ts), styles/ (tokens.css + animations.css → still imported by app.css; recipes.ts is not a consumer entry point), utils.ts (DS cn with extended text-* scale)
     api/
       client.ts                          -- typed api object (get/patch/delete) + debounceSync
     ai/                                  -- AI Copilot (client): types, schemas (Zod), tools-catalog, prompts, context,
@@ -279,7 +279,7 @@ src/
       features/                          -- order-processor, upload, user, navbar, sign-in-button, steadfast-settings
       features/output-editor/            -- in-app editable courier-batch grid; output-editor.svelte (entry) + action-bar, batch-defaults-strip, editor-{grid,row,cell}.svelte, columns.ts
       features/copilot/                  -- AI Copilot UI; copilot-sidebar.svelte (entry) + chat shell (header, welcome, message-list, message, composer, typing-indicator, image-upload) + tool-badge, anomaly-warning, conversations-panel, confirm-dialog, desktop-launcher, mobile-fab, mobile-sheet, launcher-icon
-      ui/                                -- alert-dialog, button, dialog, footer, heading, input, loading-spinner, table, tooltip (shadcn-svelte)
+      ui/                                -- stock shadcn-svelte (nova) primitives: alert-dialog, button, dialog, footer, heading, input, loading-spinner, select (+ transitive separator), table, tooltip
     config/
       app.ts                             -- app metadata
     data/
@@ -299,7 +299,7 @@ src/
       copilot-bridge.svelte.ts           -- editor <-> Copilot bridge (EditorController / IngestionController registration)
     hooks/use-current-user.ts            -- getCurrentUser() derives CurrentUser from the session user
     types/                               -- courier.ts, user.ts, ui.ts, brand-settings.ts (includes SaveState)
-    utils/                               -- cn() (clsx + tailwind-merge), csv.ts, excel.ts, phone.ts, validate.ts, types.ts
+    utils/                               -- cn() (clsx + tailwind-merge), biometric.ts (platform/WebAuthn labels), csv.ts, excel.ts, phone.ts, validate.ts, types.ts, ds-import-boundary.test.ts (DS import/UI boundary guard)
   hooks.server.ts                        -- auth middleware + security headers
   hooks.client.ts                        -- client-side hooks
   app.css                                -- global Tailwind styles; @imports DS tokens.css + animations.css + lib/styles/chat-animations.css; 16px touch-device font floor; mirrors --motion-* vars
@@ -406,11 +406,12 @@ For `db:push` and `db:studio`, set `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_DATABASE
 
 ## Testing Practices
 
-Vitest is configured (`vite.config.ts` `test` block, `bun run test` / `test:watch`); CI runs lint, types+tests and build on every PR.
+Vitest is configured (`vitest.config.ts` `test` block, `bun run test` / `test:watch`); CI runs lint, types+tests and build on every PR. There is **no** `test:ds` script or CI step any more — the vendored `src/lib/ds/*.test.js` node:test contracts are obsolete and are not executed (the vendored files themselves are retired in a later PR).
 
-- Place test files alongside source: `*.test.ts` (the Vitest include glob is `src/**/*.test.ts`, so the vendored `src/lib/ds/*.test.js` node:test contracts are excluded)
+- Place test files alongside source: `*.test.ts` (the Vitest include glob is `src/**/*.test.ts`, so the vendored `src/lib/ds/*.test.js` contracts stay out of the run)
 - Node environment only: no network, D1, or browser. `parseCSV` accepts a raw string so the parser is testable without a `FileReader`
 - Priority test targets: `data-processing.ts` (CSV parsing), `courier-service.ts` `processOrders()` (format detection, phone normalization, field mapping), `phone.ts`, `validate.ts`, `excel.ts`
+- UI/DS guard: `src/lib/utils/ds-import-boundary.test.ts` asserts no app file outside `src/lib/ds/` imports the vendored barrel or its style recipes, `app.css` carries no removed ink-ramp custom properties, and the settings model picker still submits `cloudflareModel`
 
 ## Development Environment
 

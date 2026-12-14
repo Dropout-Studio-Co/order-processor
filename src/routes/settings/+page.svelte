@@ -4,18 +4,10 @@
     import { refreshAll } from "$app/navigation";
     import { authClient } from "#lib/auth-client.js";
     import { ArrowLeft, Cloud, RefreshCw, Check, Trash2, Fingerprint } from "@lucide/svelte";
-    import {
-        Heading,
-        Eyebrow,
-        Input,
-        Select,
-        StatusBadge,
-        Cta,
-        cn,
-        bodyBase,
-        helperBase,
-        metaBase
-    } from "#lib/ds/index.js";
+    import { Heading, Eyebrow, StatusBadge, Cta } from "#lib/ds/signature/index.js";
+    import { cn } from "#lib/ds/utils.js";
+    import { Input } from "#lib/components/ui/input/index.js";
+    import * as Select from "#lib/components/ui/select/index.js";
     import { SettingsSection, SettingsRow, SettingsActions } from "#lib/components/settings/index.js";
     import { isPlatformAuthenticatorAvailable, detectPlatform, biometricLabel } from "#lib/utils/biometric.js";
     import type { PageData, ActionData } from "./$types";
@@ -140,10 +132,17 @@
         return opts;
     });
 
-    // Map the picker options to the DS Select's {value,label} contract. The id
-    // becomes the option value (and the hidden input value), preserving the
-    // `cloudflareModel` form field exactly as the native <select> submitted it.
+    // Map the picker options to the Select's {value,label} contract (also fed to
+    // `Select.Root`'s `items` for typeahead). The id becomes the option value (and
+    // the hidden input value), preserving the `cloudflareModel` form field exactly
+    // as the previous select submitted it.
     const selectModelOptions = $derived(modelOptions.map((opt) => ({ value: opt.id, label: opt.label })));
+
+    // Never render an empty trigger: the offline/empty `data.models` case still seeds
+    // DEFAULT_MODEL and the current model into the options above.
+    const selectedModelLabel = $derived(
+        selectModelOptions.find((opt) => opt.value === model)?.label ?? "Select a model"
+    );
 
     const refreshModels = async () => {
         refreshing = true;
@@ -181,7 +180,7 @@
     <header class="flex flex-col gap-2.5">
         <Eyebrow>Settings</Eyebrow>
         <Heading as="h1" size="title-lg" weight={600} class="lg:text-title">Settings</Heading>
-        <p class={cn(bodyBase, "max-w-prose")}>
+        <p class={cn("text-body leading-body text-foreground", "max-w-prose")}>
             The Copilot runs on <span class="text-foreground">your own</span> Cloudflare account. Connecting an account
             is <span class="text-foreground">required</span> to use it.
         </p>
@@ -221,9 +220,9 @@
                     placeholder={data.maskedToken || "v1.0-…"}
                     autocomplete="off"
                     spellcheck="false"
-                    class="w-full"
+                    class="h-9 w-full pointer-coarse:h-11"
                 />
-                <p class={cn(helperBase, "mt-2")}>
+                <p class={cn("text-caption text-muted-foreground leading-relaxed text-pretty", "mt-2")}>
                     {#if connected}
                         Stored: <span class="text-foreground break-all">{data.maskedToken}</span> — leave blank to keep it.
                     {:else}
@@ -241,9 +240,9 @@
                     placeholder="0123456789abcdef…"
                     autocomplete="off"
                     spellcheck="false"
-                    class="w-full"
+                    class="h-9 w-full pointer-coarse:h-11"
                 />
-                <p class={cn(helperBase, "mt-2")}>
+                <p class={cn("text-caption text-muted-foreground leading-relaxed text-pretty", "mt-2")}>
                     Found in the right sidebar of any account page in the Cloudflare dashboard.
                 </p>
             </SettingsRow>
@@ -260,16 +259,21 @@
                     >
                         <RefreshCw class={cn("size-4", refreshing && "animate-spin")} aria-hidden="true" />
                     </button>
-                    <Select
-                        id="cf-model"
-                        name="cloudflareModel"
-                        bind:value={model}
-                        items={selectModelOptions}
-                        placeholder="Select a model"
-                        class="w-full"
-                    />
+                    <Select.Root type="single" name="cloudflareModel" bind:value={model} items={selectModelOptions}>
+                        <Select.Trigger
+                            id="cf-model"
+                            class="w-full data-[size=default]:h-9 pointer-coarse:data-[size=default]:h-11"
+                        >
+                            <span data-slot="select-value" class="min-w-0 truncate">{selectedModelLabel}</span>
+                        </Select.Trigger>
+                        <Select.Content class="max-h-[min(18rem,var(--bits-select-content-available-height))]">
+                            {#each selectModelOptions as option (option.value)}
+                                <Select.Item value={option.value} label={option.label}>{option.label}</Select.Item>
+                            {/each}
+                        </Select.Content>
+                    </Select.Root>
                 </div>
-                <p class={cn(helperBase, "mt-2")}>
+                <p class={cn("text-caption text-muted-foreground leading-relaxed text-pretty", "mt-2")}>
                     Kimi K2.6 is recommended. Others are experimental and may be less reliable.
                 </p>
             </SettingsRow>
@@ -284,7 +288,7 @@
 
             <SettingsActions>
                 {#snippet status()}
-                    <p class={cn(helperBase, "max-w-prose")}>
+                    <p class={cn("text-caption text-muted-foreground leading-relaxed text-pretty", "max-w-prose")}>
                         Create a token at
                         <a
                             href="https://dash.cloudflare.com/profile/api-tokens"
@@ -314,8 +318,8 @@
         {#if connected}
             <div class="border-hair flex flex-col gap-3 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
                 <div class="min-w-0">
-                    <p class={cn(bodyBase, "font-medium")}>Disconnect</p>
-                    <p class={cn(helperBase, "mt-1 max-w-prose")}>
+                    <p class={cn("text-body leading-body text-foreground", "font-medium")}>Disconnect</p>
+                    <p class={cn("text-caption text-muted-foreground leading-relaxed text-pretty", "mt-1 max-w-prose")}>
                         Removes your saved token and account ID. The AI features stay off until you reconnect.
                     </p>
                 </div>
@@ -365,9 +369,9 @@
             icon={Fingerprint}
         >
             {#if passkeysLoading}
-                <p class={helperBase}>Loading…</p>
+                <p class="text-caption text-muted-foreground leading-relaxed text-pretty">Loading…</p>
             {:else if passkeys.length === 0}
-                <p class={cn(helperBase, "max-w-prose")}>
+                <p class={cn("text-caption text-muted-foreground leading-relaxed text-pretty", "max-w-prose")}>
                     Not set up yet. Add {biometricName} to sign in without Google.
                 </p>
             {:else}
@@ -383,7 +387,9 @@
                                         {pk.name || biometricName}
                                     </p>
                                     {#if pk.createdAt && formatDate(pk.createdAt)}
-                                        <p class={metaBase}>Added {formatDate(pk.createdAt)}</p>
+                                        <p class="text-caption text-muted-foreground tabular-nums">
+                                            Added {formatDate(pk.createdAt)}
+                                        </p>
                                     {/if}
                                 </div>
                             </div>

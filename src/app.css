@@ -31,7 +31,7 @@
     --popover-foreground: var(--card-foreground);
     --surface: var(--card);
     --surface-raised: var(--ink-2);
-    --border-strong: var(--color-ink-600);
+    --border-strong: var(--accent);
 
     /* selected-courier accent — original SteadFast green (courier-picker reads this) */
     --courier-accent: oklch(0.69 0.17 162);
@@ -199,6 +199,20 @@
     :focus-visible {
         outline: 2px solid var(--ring);
         outline-offset: 2px;
+    }
+}
+
+/* Stock shadcn controls carry their own focus treatment. The DS `[data-slot]`
+   focus rule (tokens.css) inverts every slotted control to --focus-surface /
+   --focus-foreground, which flips these fields to a near-white surface with dark
+   text the moment they are focused (and back again on blur). Keep the field on the
+   app surface and let the ring + border utilities carry the focus signal instead.
+   Same specificity (0,3,0) as the DS rule, declared afterwards so it wins. */
+@layer base {
+    [data-slot="input"]:focus-visible:not(.field-entry),
+    [data-slot="select-trigger"]:focus-visible:not(.field-entry) {
+        background-color: var(--background);
+        color: var(--foreground);
     }
 }
 

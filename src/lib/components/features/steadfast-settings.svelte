@@ -9,7 +9,7 @@
     import { brandSettings } from "#lib/stores/index.js";
     import { Input } from "#lib/components/ui/input/index.js";
     import { cn } from "#lib/utils/index.js";
-    import { Eyebrow, helperBase, labelBase } from "#lib/ds/index.js";
+    import { Eyebrow } from "#lib/ds/signature/index.js";
     import { DEFAULT_INVOICE_SOURCE, INVOICE_SOURCES } from "#lib/types/index.js";
     import type { InvoiceSource } from "#lib/types/index.js";
     import { Loader2, AlertCircle } from "@lucide/svelte";
@@ -105,7 +105,7 @@
         <div class="sleek border-hair surface-1 rounded-xl border border-solid p-4 shadow-sm">
             <div class="space-y-4">
                 <div>
-                    <label for="contact-name" class={labelBase}>
+                    <label for="contact-name" class="text-micro text-muted-foreground mb-2.5 block uppercase">
                         Contact Name <span class="text-ink-muted/70 normal-case">(optional)</span>
                     </label>
                     <div class="relative">
@@ -122,7 +122,7 @@
                 </div>
 
                 <div>
-                    <label for="contact-phone" class={labelBase}>
+                    <label for="contact-phone" class="text-micro text-muted-foreground mb-2.5 block uppercase">
                         Contact Phone <span class="text-ink-muted/70 normal-case">(optional)</span>
                     </label>
                     <div class="relative">
@@ -140,7 +140,9 @@
                 </div>
 
                 <fieldset class="m-0 min-w-0 border-0 p-0" aria-describedby="invoice-source-help">
-                    <legend class={cn(labelBase, "mb-0 flex w-full items-center justify-between gap-2")}>
+                    <legend
+                        class="text-micro text-muted-foreground mb-0 flex w-full items-center justify-between gap-2 uppercase"
+                    >
                         <span class="min-w-0 wrap-anywhere">Invoice Source</span>
                         {@render indicator("invoiceSource", "pointer-events-none shrink-0")}
                     </legend>
@@ -171,7 +173,10 @@
                         {/each}
                     </div>
 
-                    <p id="invoice-source-help" class={cn(helperBase, "mt-1.5")}>
+                    <p
+                        id="invoice-source-help"
+                        class="text-caption text-muted-foreground mt-1.5 leading-relaxed text-pretty"
+                    >
                         {source === "merchant_id"
                             ? "Every order uses your SteadFast Merchant ID."
                             : "Uses each order’s Shopify number (e.g. 16440 from #16440)."}
@@ -180,7 +185,7 @@
                 </fieldset>
 
                 <div>
-                    <label for="merchant-id" class={labelBase}>
+                    <label for="merchant-id" class="text-micro text-muted-foreground mb-2.5 block uppercase">
                         Merchant ID
                         {#if merchantIdRequired}
                             <span class="text-destructive" aria-label="required">*</span>
