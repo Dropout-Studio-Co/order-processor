@@ -1,6 +1,6 @@
 /**
  * Client-side HTTP layer. Two exports:
- * - `api`: a typed fetch wrapper that THROWS on any non-2xx (callers don't
+ * - `api`: a typed PATCH wrapper that THROWS on any non-2xx (callers don't
  *   check `res.ok`); 204/non-JSON responses resolve to `undefined`.
  * - `debounceSync`: per-key debounce so simultaneous edits to different fields
  *   never cancel each other (same key resets the timer).
@@ -8,12 +8,10 @@
 
 import type { SaveState } from "#lib/types/index.js";
 
-type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
-
-// Throws Error(text || "<METHOD> <path> failed with <status>") on non-2xx. The
+// Throws Error(text || "PATCH <path> failed with <status>") on non-2xx. The
 // `T` cast is unchecked — there is no runtime validation of the response body.
-const send = async <T>(method: Method, path: string, body?: unknown): Promise<T> => {
-    const init: RequestInit = { method };
+const send = async <T>(path: string, body?: unknown): Promise<T> => {
+    const init: RequestInit = { method: "PATCH" };
     if (body !== undefined) {
         init.headers = { "content-type": "application/json" };
         init.body = JSON.stringify(body);
@@ -21,7 +19,7 @@ const send = async <T>(method: Method, path: string, body?: unknown): Promise<T>
     const res = await fetch(path, init);
     if (!res.ok) {
         const text = await res.text().catch(() => "");
-        throw new Error(text || `${method} ${path} failed with ${res.status}`);
+        throw new Error(text || `PATCH ${path} failed with ${res.status}`);
     }
     if (res.status === 204) return undefined as T;
     const ct = res.headers.get("content-type") ?? "";
@@ -29,9 +27,7 @@ const send = async <T>(method: Method, path: string, body?: unknown): Promise<T>
 };
 
 export const api = {
-    get: <T>(path: string) => send<T>("GET", path),
-    patch: <T>(path: string, body?: unknown) => send<T>("PATCH", path, body),
-    delete: <T>(path: string) => send<T>("DELETE", path)
+    patch: <T>(path: string, body?: unknown) => send<T>(path, body)
 };
 
 export interface SyncOptions {

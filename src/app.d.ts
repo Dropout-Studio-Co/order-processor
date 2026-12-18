@@ -14,20 +14,13 @@ declare global {
     namespace Cloudflare {
         interface Env {
             DB: D1Database;
-            AI: Ai;
-            VECTORIZE: VectorizeIndex;
             ASSETS: Fetcher;
             BETTER_AUTH_URL: string;
             PUBLIC_GOOGLE_CLIENT_ID: string;
-            SEED_SECRET?: string;
-            // AES-GCM key (base64, 32 bytes) encrypting each user's BYO
-            // Cloudflare token in user_settings. `wrangler secret put` in prod;
-            // .dev.vars locally. Optional so absence degrades gracefully.
-            TOKEN_ENCRYPTION_KEY?: string;
             BETTER_AUTH_SECRET: string;
             GOOGLE_CLIENT_ID: string;
             GOOGLE_CLIENT_SECRET: string;
-            // Preview/E2E-only OAuth bypass — never set in production (warning #20).
+            // Preview/E2E-only OAuth bypass — never set in production (warning #15).
             E2E_BYPASS_AUTH?: string;
         }
     }

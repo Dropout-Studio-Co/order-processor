@@ -1,25 +1,20 @@
 <!--
     Ingestion orchestrator: owns the dropzone ↔ editor swap. Parses the dropped
     CSV via processOrders, then mounts OutputEditor in place of the dropzone
-    (editorRows !== null is the switch). Retains the raw CSV so the Copilot's
-    proposeCsvColumnMapping can re-project it through applyMapping, which re-mounts
-    the editor with a corrected batch. Registers an IngestionController with
-    copilotBridge (CLAUDE.md #15). Mirrors editor-open state to the `editorOpen`
-    bindable so the parent layout can switch stacked ↔ side-by-side.
+    (editorRows !== null is the switch). Mirrors editor-open state to the
+    `editorOpen` bindable so the parent layout can switch stacked ↔ side-by-side.
 -->
 <script lang="ts">
     import type { SteadFastOrder } from "#lib/types/index.js";
-    import { normalizeShopifyOrderId, processOrdersWithOrderIds } from "#lib/services/index.js";
+    import { processOrdersWithOrderIds } from "#lib/services/index.js";
     import { generateFileName } from "#lib/constants/index.js";
     import { brandSettings, hasMerchantId, invoiceSource } from "#lib/stores/index.js";
     import { Courier } from "#lib/types/index.js";
     import type { CurrentUser } from "#lib/types/index.js";
-    import { cn, parseCSV, normalizePhoneNumber } from "#lib/utils/index.js";
+    import { cn, parseCSV } from "#lib/utils/index.js";
     import { LoadingSpinner } from "#lib/components/index.js";
     import { OutputEditor, type BatchDefaults } from "./output-editor";
     import Upload from "./upload.svelte";
-    import { copilotBridge } from "#lib/stores/copilot-bridge.svelte.js";
-    import type { CsvMapping, IngestionController } from "#lib/ai/types.js";
 
     interface Props {
         currentUser: CurrentUser | null;
@@ -40,8 +35,6 @@
     // Normalized Shopify order number per row, kept for live invoice-source switches.
     let editorRowOrderIds = $state<string[]>([]);
     let editorFileName = $state<string>("");
-    // Raw CSV retained so the Copilot's `proposeCsvColumnMapping` can re-project it.
-    let lastRawData = $state<string[][] | null>(null);
 
     const isSteadFast = $derived(selectedCourier === Courier.SteadFast);
     const needsMerchantId = $derived(isSteadFast && invoiceSource.value === "merchant_id" && !hasMerchantId());
@@ -64,7 +57,6 @@
             if (result.errors.length > 0) {
                 console.warn("CSV parsing warnings:", result.errors);
             }
-            lastRawData = result.data;
 
             const settings = brandSettings.value;
             const contactName = settings.contactName ?? currentUser?.name ?? "";
@@ -103,69 +95,8 @@
         editorDefaults = null;
         editorRowOrderIds = [];
         editorFileName = "";
-        lastRawData = null;
         zoneHover = false;
     };
-
-    // Re-projects `lastRawData` through a Copilot-proposed column mapping and
-    // re-mounts the editor (via {#key editorRows}) with the corrected batch.
-    const applyMapping = (mapping: CsvMapping) => {
-        if (!lastRawData) return;
-        const body = lastRawData.slice(mapping.skipFirst, lastRawData.length - mapping.skipLast);
-        const settings = brandSettings.value;
-        const contactName = settings.contactName ?? currentUser?.name ?? "";
-        const contactPhone = settings.contactPhone ?? "";
-        const merchantId = settings.merchantId ?? "";
-
-        const mapped: SteadFastOrder[] = [];
-        const orderIds: string[] = [];
-        const invoiceIndex = mapping.invoiceIndex ?? null;
-
-        for (const row of body) {
-            const name = (row[mapping.nameIndex] ?? "").trim();
-            const phone = (row[mapping.phoneIndex] ?? "").trim();
-            if (name.length === 0 && phone.length === 0) continue;
-
-            const orderId = invoiceIndex !== null ? normalizeShopifyOrderId(row[invoiceIndex] ?? "") : "";
-            orderIds.push(orderId);
-            mapped.push({
-                Invoice: invoiceSource.value === "shopify_order_id" ? orderId : merchantId,
-                Name: name,
-                Address: mapping.addressIndexes
-                    .map((i) => (row[i] ?? "").trim())
-                    .filter(Boolean)
-                    .join(", "),
-                Phone: normalizePhoneNumber(row[mapping.phoneIndex] ?? ""),
-                Amount: (row[mapping.amountIndex] ?? "").trim(),
-                Note: mapping.noteIndex !== null ? (row[mapping.noteIndex] ?? "").trim() : "",
-                Lot: "",
-                "Delivery Type": "Home",
-                "Contact Name": contactName,
-                "Contact Phone": contactPhone
-            });
-        }
-
-        editorRows = mapped;
-        editorRowOrderIds = orderIds;
-        editorDefaults = {
-            Invoice: invoiceSource.value === "shopify_order_id" ? "" : merchantId,
-            "Contact Name": contactName,
-            "Contact Phone": contactPhone,
-            "Delivery Type": "Home",
-            Lot: ""
-        };
-        editorFileName = generateFileName(selectedCourier);
-        error = null;
-    };
-
-    $effect(() => {
-        const controller: IngestionController = {
-            getRawCsv: () => (lastRawData ? { headers: lastRawData[0] ?? [], rows: lastRawData.slice(1) } : null),
-            applyMapping
-        };
-        copilotBridge.registerIngestion(controller);
-        return () => copilotBridge.unregisterIngestion(controller);
-    });
 
     const handleDragOver = (e: DragEvent) => {
         e.preventDefault();
@@ -221,8 +152,8 @@
     )}
 >
     {#if isEditorOpen && editorRows && editorDefaults}
-        <!-- Key on rows identity: Copilot re-map (new array ref) re-mounts
-             OutputEditor so it re-seeds its $state from the new props. -->
+        <!-- Key on rows identity so a new upload re-mounts OutputEditor and
+             re-seeds its $state from the new props. -->
         {#key editorRows}
             <OutputEditor
                 initialRows={editorRows}

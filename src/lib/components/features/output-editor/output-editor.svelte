@@ -2,11 +2,9 @@
     Editor entry: owns the working batch (rows + per-row UUID rowIds + batch
     defaults) and composes the defaults strip, grid, and action bar. Mounted by
     order-processor.svelte once a CSV is parsed; re-mounted (via {#key}) on a new
-    drop or a Copilot re-map, which is why props seed $state once and are never
-    re-read. Registers an EditorController with copilotBridge so the AI Copilot
-    can mutate this batch (CLAUDE.md #15) — those ai* handlers deliberately bypass
-    the native undo stack (see comment at aiGetRows). Phone normalization happens
-    only in download() at export, never on commit (CLAUDE.md #4 / NFR-14).
+    drop, which is why props seed $state once and are never re-read. Phone
+    normalization happens only in download() at export, never on commit
+    (CLAUDE.md #4 / NFR-14).
 -->
 <script lang="ts">
     import { untrack } from "svelte";
@@ -25,8 +23,6 @@
     import ActionBar from "./action-bar.svelte";
     import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js";
     import { BATCH_CONSTANT_COLUMNS, type BatchDefaults, type CellColumn } from "./columns";
-    import { copilotBridge } from "#lib/stores/copilot-bridge.svelte.js";
-    import type { CellEdit, EditorController, EditorSnapshot } from "#lib/ai/types.js";
 
     interface Props {
         initialRows: SteadFastOrder[];
@@ -284,93 +280,6 @@
             }
         }
     };
-
-    // Controller exposed to the AI Copilot via copilotBridge. These deliberately
-    // do NOT touch native `undoEntry` — Copilot owns a parallel snapshot stack
-    // in copilot.svelte.ts. Restoring an AI undo reverts manual edits too.
-    const aiGetRows = (): SteadFastOrder[] => rows.map((row) => ({ ...row }));
-    const aiGetDefaults = (): BatchDefaults => ({ ...defaults });
-    const aiGetWarnings = (): CellWarning[] => [...allWarnings];
-    const aiGetFileName = (): string => fileName;
-
-    const aiSnapshot = (): EditorSnapshot => ({
-        rows: rows.map((row) => ({ ...row })),
-        rowIds: [...rowIds],
-        defaults: { ...defaults },
-        rowOrderIds: [...rowOrderIds]
-    });
-
-    const aiRestore = (snap: EditorSnapshot) => {
-        rows = snap.rows.map((row) => ({ ...row }));
-        rowIds = [...snap.rowIds];
-        rowOrderIds = snap.rowOrderIds ? [...snap.rowOrderIds] : snap.rows.map(() => "");
-        defaults = { ...snap.defaults };
-        selection.clear();
-        clearUndo();
-    };
-
-    const aiApplyCellEdits = (edits: CellEdit[]) => {
-        for (const edit of edits) {
-            const row = rows[edit.rowIndex];
-            if (!row) continue;
-            rows[edit.rowIndex] = { ...row, [edit.column]: edit.value } as SteadFastOrder;
-        }
-    };
-
-    const aiAddRows = (drafts: Partial<SteadFastOrder>[]) => {
-        for (const draft of drafts) {
-            rows.push({
-                Invoice: draft.Invoice ?? defaults.Invoice,
-                Name: draft.Name ?? "",
-                Address: draft.Address ?? "",
-                Phone: draft.Phone ?? "",
-                Amount: draft.Amount ?? "",
-                Note: draft.Note ?? "",
-                Lot: draft.Lot ?? defaults.Lot,
-                "Delivery Type": draft["Delivery Type"] ?? defaults["Delivery Type"],
-                "Contact Name": draft["Contact Name"] ?? defaults["Contact Name"],
-                "Contact Phone": draft["Contact Phone"] ?? defaults["Contact Phone"]
-            });
-            rowIds.push(crypto.randomUUID());
-            rowOrderIds.push("");
-        }
-    };
-
-    const aiDeleteRows = (indexes: number[]) => {
-        const ordered = [...new Set(indexes)].sort((a, b) => b - a);
-        for (const idx of ordered) {
-            if (idx >= 0 && idx < rows.length) {
-                rows.splice(idx, 1);
-                rowIds.splice(idx, 1);
-                rowOrderIds.splice(idx, 1);
-            }
-        }
-        selection.clear();
-    };
-
-    const aiSetDefaults = (patch: Partial<BatchDefaults>) => {
-        for (const [key, value] of Object.entries(patch)) {
-            if (value === undefined) continue;
-            updateDefault(key as keyof BatchDefaults, value);
-        }
-    };
-
-    $effect(() => {
-        const controller: EditorController = {
-            getRows: aiGetRows,
-            getDefaults: aiGetDefaults,
-            getWarnings: aiGetWarnings,
-            getFileName: aiGetFileName,
-            snapshot: aiSnapshot,
-            restore: aiRestore,
-            applyCellEdits: aiApplyCellEdits,
-            addRows: aiAddRows,
-            deleteRows: aiDeleteRows,
-            setDefaults: aiSetDefaults
-        };
-        copilotBridge.registerEditor(controller);
-        return () => copilotBridge.unregisterEditor(controller);
-    });
 
     const jumpToFirstWarning = () => {
         const first = allWarnings[0];

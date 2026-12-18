@@ -201,7 +201,7 @@ const createBrandSettingsStore = () => {
 
         // Merchant ID is optional in Shopify order-id mode — clear any stale
         // "Merchant ID is required" server error on the switch. Kept here (not
-        // in the toggle UI) so the Copilot executor clears it too.
+        // in the toggle UI) so programmatic updates clear it too.
         if (field === "invoiceSource" && next === "shopify_order_id") dismissError("merchantId");
 
         const generation = (fieldGenerations[field] ?? 0) + 1;

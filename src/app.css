@@ -21,22 +21,20 @@
  *   - styles/animations.css — shared keyframes and the reduced-motion gates.
  *
  * This file keeps ONLY what DS doesn't cover: tool-specific aliases (--surface,
- * --courier-accent, --chat-*, copilot-rail) repointed to DS tokens so every
- * existing utility stays strictly monochrome, two 3.6.3 token bridges the app
- * markup still reads, app keyframes, the launcher animation, and view-transition
- * rules. DARK-ONLY (DS canonical theme).
+ * --courier-accent) repointed to DS tokens so every existing utility stays
+ * strictly monochrome, the 3.6.3 `--ease` token bridge the app markup still
+ * reads, and view-transition rules. DARK-ONLY (DS canonical theme).
  */
 @import "tailwindcss";
 @import "./lib/ds/styles/theme.css";
 @import "./lib/ds/styles/brand.css";
 @import "./lib/ds/styles/animations.css";
 @import "tw-animate-css";
-@import "./lib/styles/chat-animations.css";
 
 /* =============================================================================
    TOOL-EXTRAS — tokens DS doesn't define, repointed to DS primitives so every
-   existing utility (bg-surface, text-courier-accent, bg-chat-surface, bg-popover)
-   keeps working but resolves to strict-monochrome DS values. App is dark-only, so
+   existing utility (bg-surface, text-courier-accent, bg-popover) keeps working
+   but resolves to strict-monochrome DS values. App is dark-only, so
    var(--signal)/var(--hair)/var(--ink-muted)/… resolve to their .dark (white-led)
    values everywhere. DS owns the semantic palette; we never redefine it.
    ============================================================================= */
@@ -54,62 +52,21 @@
     /* selected-courier accent — original SteadFast green (courier-picker reads this) */
     --courier-accent: oklch(0.69 0.17 162);
 
-    /* Copilot right-rail sizing (CLAUDE.md warning #21). +layout.svelte reserves
-       this much space on the main column via lg:pr-[calc(var(--copilot-rail-width)+1.5rem)].
-       Change these tokens, never the hard-coded calc() expressions in markup. */
-    --copilot-rail-width: 26rem;
-    --copilot-rail-width-xl: 28rem;
-
     /* Content shell — caps the main column on large screens. The DS owns the
        --content-pad / --content-x formula; this app keeps only its intentional
        --content-max (reused as px-[var(--content-x)] on content wrappers AND as
        the closed-state right offset of the fixed user profile, so they stay aligned). */
     --content-max: 1100px;
 
-    /* AI Copilot surfaces → DS semantic tokens (already monochrome; signal is the accent) */
-    --chat-bg: var(--background);
-    --chat-surface: var(--card);
-    --chat-surface-hover: var(--ink-2);
-    --chat-accent: var(--signal);
-    --chat-accent-muted: oklch(1 0 0 / 0.1);
-    --chat-accent-subtle: oklch(1 0 0 / 0.06);
-    --chat-text-primary: var(--foreground);
-    --chat-text-secondary: var(--ink-muted);
-    --chat-text-muted: var(--ink-muted);
-    --chat-border: var(--hair);
-    --chat-border-subtle: var(--hair-soft);
-    --chat-icon-muted: var(--ink-muted);
-    --chat-user-bubble: oklch(1 0 0 / 0.1);
-    --chat-bot-bubble: var(--card);
-    --chat-shadow: 0 8px 32px oklch(0 0 0 / 0.4), 0 2px 8px oklch(0 0 0 / 0.2);
-
-    /* FUNCTIONAL status colors (mirrors the username-extractor status/tier OKLCH
-       layer) — they ENCODE meaning (copilot connection: online/connecting/error;
-       tool-call outcome: applied/failed/pending) on the monochrome DS base, so each
-       is preserved as a semantic token, not flattened. Re-expressed in OKLCH off the
-       same green/amber/red hues the markup used, repointed for this tool. */
-    --status-ok: oklch(0.745 0.111 158);
-    --status-warn: oklch(0.8 0.142 79);
-    --status-warn-foreground: oklch(0.875 0.114 84);
-    --status-warn-bg: oklch(0.8 0.142 79 / 0.1);
-    --status-warn-border: oklch(0.8 0.142 79 / 0.3);
-    --status-error: oklch(0.655 0.105 29);
-    --status-error-foreground: oklch(0.79 0.09 29);
-    --status-error-bg: oklch(0.655 0.105 29 / 0.1);
-    --status-error-border: oklch(0.655 0.105 29 / 0.4);
-
-    /* 3.6.3 → 4.0.0 token bridges. These are the ONLY two custom properties the
-       DS dropped that app markup still reads; bridge them here rather than
-       editing markup. `--glass-blur-soft` was `--spacing-glass-blur-soft: 4px`
-       in 3.6.3 (backdrop-blur on the copilot overlays); `--ease` is the
-       app-wide `ease-[var(--ease)]` timing curve, reusing DS's brand
-       --motion-ease so the motion stays on the DS curve. */
-    --glass-blur-soft: 4px;
+    /* 3.6.3 → 4.0.0 token bridge. This is the only custom property the DS
+       dropped that app markup still reads; bridge it here rather than editing
+       markup. `--ease` is the app-wide `ease-[var(--ease)]` timing curve,
+       reusing DS's brand --motion-ease so the motion stays on the DS curve. */
     --ease: var(--motion-ease);
 }
 
-/* Ultra-wide containment: keep the editor column readable next to the fixed
-   copilot rail so content + rail never sprawl edge-to-edge on 2560px+/4K. */
+/* Ultra-wide containment: keep the editor column readable instead of letting
+   content sprawl edge-to-edge on 2560px+/4K. */
 @media (min-width: 2560px) {
     :root {
         --content-max: 1400px;
@@ -132,31 +89,6 @@
     --color-border-strong: var(--border-strong);
     --color-courier-accent: var(--courier-accent);
 
-    --color-chat-bg: var(--chat-bg);
-    --color-chat-surface: var(--chat-surface);
-    --color-chat-surface-hover: var(--chat-surface-hover);
-    --color-chat-accent: var(--chat-accent);
-    --color-chat-accent-muted: var(--chat-accent-muted);
-    --color-chat-accent-subtle: var(--chat-accent-subtle);
-    --color-chat-text-primary: var(--chat-text-primary);
-    --color-chat-text-secondary: var(--chat-text-secondary);
-    --color-chat-text-muted: var(--chat-text-muted);
-    --color-chat-border: var(--chat-border);
-    --color-chat-border-subtle: var(--chat-border-subtle);
-    --color-chat-icon-muted: var(--chat-icon-muted);
-    --color-chat-user-bubble: var(--chat-user-bubble);
-    --color-chat-bot-bubble: var(--chat-bot-bubble);
-
-    --color-status-ok: var(--status-ok);
-    --color-status-warn: var(--status-warn);
-    --color-status-warn-fg: var(--status-warn-foreground);
-    --color-status-warn-bg: var(--status-warn-bg);
-    --color-status-warn-border: var(--status-warn-border);
-    --color-status-error: var(--status-error);
-    --color-status-error-fg: var(--status-error-foreground);
-    --color-status-error-bg: var(--status-error-bg);
-    --color-status-error-border: var(--status-error-border);
-
     --tracking-tight-custom: -0.025em;
     --tracking-caption-custom: 0.1em;
 }
@@ -167,12 +99,10 @@
     }
     /* The blanket `border-none` above strips the border style from every element,
        so `.border` utilities and stock controls that paint their own edges
-       (`border-input` on Input and Select.Trigger) render borderless. Restore
-       `--tw-border-style: solid` on the `.border` utilities and exactly those
-       controls. */
+       (`border-input` on Input) render borderless. Restore `--tw-border-style:
+       solid` on the `.border` utilities and that control. */
     .border,
-    [data-slot="input"],
-    [data-slot="select-trigger"] {
+    [data-slot="input"] {
         --tw-border-style: solid;
     }
     body {
@@ -247,8 +177,7 @@
    The DS rule's `:where()` contributes (0,0,0), so it is (0,2,0); this rule is
    (0,3,0) and is declared afterwards, so it wins. */
 @layer base {
-    [data-slot="input"]:focus-visible:not(.field-entry),
-    [data-slot="select-trigger"]:focus-visible:not(.field-entry) {
+    [data-slot="input"]:focus-visible:not(.field-entry) {
         background-color: var(--background);
         color: var(--foreground);
     }
@@ -276,10 +205,9 @@
     }
 
     /* Stock fields restate their ink AFTER the button reset above: same layer,
-       same (0,2,0) specificity, so source order keeps focused inputs and select
-       triggers on --foreground instead of the reset's `inherit`. */
-    [data-slot="input"]:focus-visible,
-    [data-slot="select-trigger"]:focus-visible {
+       same (0,2,0) specificity, so source order keeps focused inputs on
+       --foreground instead of the reset's `inherit`. */
+    [data-slot="input"]:focus-visible {
         color: var(--foreground);
     }
 }
@@ -353,381 +281,6 @@ textarea,
         select {
             font-size: 1rem;
         }
-    }
-}
-
-/* ───────────────────────────────  AI Copilot  ─────────────────────────────── */
-
-@keyframes ai-in-up {
-    from {
-        opacity: 0;
-        transform: translateY(8px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-@keyframes ai-in-right {
-    from {
-        opacity: 0;
-        transform: translateX(8px);
-    }
-    to {
-        opacity: 1;
-        transform: translateX(0);
-    }
-}
-
-@keyframes ai-wave {
-    0%,
-    100% {
-        transform: scaleY(0.35);
-        opacity: 0.3;
-    }
-    50% {
-        transform: scaleY(1);
-        opacity: 0.85;
-    }
-}
-
-@keyframes ai-dot {
-    0%,
-    100% {
-        transform: translateY(0);
-        opacity: 0.4;
-    }
-    50% {
-        transform: translateY(-2.5px);
-        opacity: 1;
-    }
-}
-
-.ai-enter {
-    animation: ai-in-up 0.25s ease-out both;
-}
-
-.ai-enter-right {
-    animation: ai-in-right 0.25s ease-out both;
-}
-
-.ai-rise {
-    animation: ai-in-up 0.4s ease-out both;
-}
-
-.ai-wave-bar {
-    transform-origin: bottom;
-    animation: ai-wave 1.1s ease-in-out infinite;
-}
-
-.ai-dot {
-    animation: ai-dot 1.1s ease-in-out infinite;
-}
-
-.ai-scroll {
-    scrollbar-width: thin;
-    scrollbar-color: oklch(from var(--muted-foreground) l c h / 0.4) transparent;
-}
-
-.ai-scroll::-webkit-scrollbar {
-    width: 4px;
-    background: transparent;
-}
-
-.ai-scroll::-webkit-scrollbar-thumb {
-    background: oklch(from var(--muted-foreground) l c h / 0.4);
-    border-radius: 4px;
-}
-
-.ai-scroll::-webkit-scrollbar-thumb:hover {
-    background: oklch(from var(--muted-foreground) l c h / 0.6);
-}
-
-.ai-scroll::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.chat-scrollbar::-webkit-scrollbar {
-    width: 4px;
-    background: transparent;
-}
-
-.chat-scrollbar::-webkit-scrollbar-thumb {
-    border-radius: 4px;
-    background: oklch(0.3 0 0);
-}
-
-@media (hover: hover) and (pointer: fine) {
-    .chat-scrollbar::-webkit-scrollbar-thumb:hover {
-        background: oklch(0.4 0 0);
-    }
-}
-
-.chat-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.chat-scrollbar {
-    scrollbar-width: thin;
-    scrollbar-color: oklch(0.3 0 0) transparent;
-}
-
-/* ── Identity mark — the dancing 4-box launcher ── */
-
-@keyframes launcher-box-a {
-    0% {
-        transform: translate(0, 0);
-    }
-    7% {
-        transform: translate(7px, -4px);
-    }
-    14% {
-        transform: translate(14px, 0);
-    }
-    21% {
-        transform: translate(14px, 3px);
-    }
-    29% {
-        transform: translate(14px, 14px);
-    }
-    36% {
-        transform: translate(7px, 10px);
-    }
-    43% {
-        transform: translate(0, 14px);
-    }
-    50% {
-        transform: translate(0, 3px);
-    }
-    57%,
-    100% {
-        transform: translate(0, 0);
-    }
-}
-
-@keyframes launcher-box-b {
-    0% {
-        transform: translate(0, 0);
-    }
-    7% {
-        transform: translate(0, 3px);
-    }
-    14% {
-        transform: translate(0, 14px);
-    }
-    21% {
-        transform: translate(-7px, 10px);
-    }
-    29% {
-        transform: translate(-14px, 14px);
-    }
-    36% {
-        transform: translate(-14px, 3px);
-    }
-    43% {
-        transform: translate(-14px, 0);
-    }
-    50% {
-        transform: translate(-7px, -4px);
-    }
-    57%,
-    100% {
-        transform: translate(0, 0);
-    }
-}
-
-@keyframes launcher-box-c {
-    0% {
-        transform: translate(0, 0);
-    }
-    7% {
-        transform: translate(0, -11px);
-    }
-    14% {
-        transform: translate(0, -14px);
-    }
-    21% {
-        transform: translate(7px, -18px);
-    }
-    29% {
-        transform: translate(14px, -14px);
-    }
-    36% {
-        transform: translate(14px, -11px);
-    }
-    43% {
-        transform: translate(14px, 0);
-    }
-    50% {
-        transform: translate(7px, -4px);
-    }
-    57%,
-    100% {
-        transform: translate(0, 0);
-    }
-}
-
-@keyframes launcher-box-d {
-    0% {
-        transform: translate(0, 0);
-    }
-    7% {
-        transform: translate(-7px, -4px);
-    }
-    14% {
-        transform: translate(-14px, 0);
-    }
-    21% {
-        transform: translate(-14px, -11px);
-    }
-    29% {
-        transform: translate(-14px, -14px);
-    }
-    36% {
-        transform: translate(-7px, -18px);
-    }
-    43% {
-        transform: translate(0, -14px);
-    }
-    50% {
-        transform: translate(0, -11px);
-    }
-    57%,
-    100% {
-        transform: translate(0, 0);
-    }
-}
-
-.launcher-icon {
-    --launcher-gap: 4px;
-    --launcher-cycle: 3.5s;
-    --launcher-stagger: 100ms;
-    --launcher-radius: 2.5px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: var(--launcher-gap);
-}
-
-.launcher-icon > div {
-    background: oklch(from var(--foreground) l c h / 0.8);
-    border-radius: var(--launcher-radius);
-    will-change: transform;
-}
-
-.launcher-idle > .launcher-box-a {
-    animation: launcher-box-a var(--launcher-cycle) cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-.launcher-idle > .launcher-box-b {
-    animation: launcher-box-b var(--launcher-cycle) cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    animation-delay: var(--launcher-stagger);
-}
-
-.launcher-idle > .launcher-box-c {
-    animation: launcher-box-c var(--launcher-cycle) cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    animation-delay: calc(var(--launcher-stagger) * 2);
-}
-
-.launcher-idle > .launcher-box-d {
-    animation: launcher-box-d var(--launcher-cycle) cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    animation-delay: calc(var(--launcher-stagger) * 3);
-}
-
-@media (hover: hover) and (pointer: fine) {
-    .group:hover .launcher-idle {
-        --launcher-cycle: 2.8s;
-    }
-}
-
-@keyframes launcher-wave {
-    0% {
-        transform: translateY(0) scale(1);
-    }
-    8% {
-        transform: translateY(-8px) scale(1.15);
-    }
-    16% {
-        transform: translateY(1px) scale(0.95);
-    }
-    22%,
-    100% {
-        transform: translateY(0) scale(1);
-    }
-}
-
-.launcher-icon-row {
-    --launcher-box-row: 24px;
-    --launcher-gap-row: 6px;
-    --launcher-cycle-row: 1.8s;
-    --launcher-stagger-row: 80ms;
-    --launcher-radius-row: 6px;
-    display: grid;
-    grid-template-columns: repeat(4, var(--launcher-box-row));
-    grid-template-rows: var(--launcher-box-row);
-    gap: var(--launcher-gap-row);
-}
-
-.launcher-icon-row > div {
-    background: oklch(from var(--foreground) l c h / 0.8);
-    border-radius: var(--launcher-radius-row);
-    will-change: transform;
-}
-
-.launcher-idle-row > div:nth-child(1) {
-    animation: launcher-wave var(--launcher-cycle-row) cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-.launcher-idle-row > div:nth-child(2) {
-    animation: launcher-wave var(--launcher-cycle-row) cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    animation-delay: var(--launcher-stagger-row);
-}
-
-.launcher-idle-row > div:nth-child(3) {
-    animation: launcher-wave var(--launcher-cycle-row) cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    animation-delay: calc(var(--launcher-stagger-row) * 2);
-}
-
-.launcher-idle-row > div:nth-child(4) {
-    animation: launcher-wave var(--launcher-cycle-row) cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    animation-delay: calc(var(--launcher-stagger-row) * 3);
-}
-
-@keyframes chat-btn-ripple {
-    0% {
-        transform: scale(1);
-        opacity: 0.35;
-    }
-    100% {
-        transform: scale(2.2);
-        opacity: 0;
-    }
-}
-
-.chat-btn-ripple-ring {
-    position: absolute;
-    inset: 0;
-    border-radius: 9999px;
-    border: 1.5px solid oklch(from var(--muted-foreground) l c h / 0.4);
-    pointer-events: none;
-    animation: chat-btn-ripple 3s ease-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .ai-enter,
-    .ai-enter-right,
-    .ai-rise,
-    .ai-dot,
-    .chat-btn-ripple-ring,
-    .launcher-idle > div,
-    .launcher-idle-row > div {
-        animation: none;
-    }
-    .ai-wave-bar {
-        animation: none;
-        transform: scaleY(0.7);
-        opacity: 0.6;
     }
 }
 

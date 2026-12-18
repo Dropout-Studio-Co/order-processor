@@ -1,7 +1,6 @@
 <script lang="ts">
     import { untrack, onMount } from "svelte";
     import { courierService, brandSettings } from "#lib/stores/index.js";
-    import { copilot } from "#lib/stores/copilot.svelte.js";
     import { cn } from "#lib/utils/index.js";
     import { Heading, OrderProcessor, Navbar, User, SignInButton, SteadFastSettings } from "#lib/components/index.js";
     import { reveal } from "#lib/motion/index.js";
@@ -16,7 +15,6 @@
     // (localStorage is browser-only). `authed` routes future writes to D1 vs local.
     untrack(() => {
         brandSettings.hydrate(data.brandSettings, { authed: !!data.user });
-        copilot.hydrate(data.copilotConversations);
     });
 
     // Browser-only persistence bridge: authed → import any prior guest settings
@@ -29,9 +27,6 @@
     // bind:editorOpen — true while output-editor replaces the dropzone.
     // Drives the outer layout: editor gets full width; settings stack on top.
     let editorOpen = $state(false);
-
-    // Slide the main column left when the copilot rail opens — same shift the profile row (Navbar) uses.
-    const copilotOpen = $derived(copilot.desktopOpen);
 </script>
 
 <!-- Invisible navbar: profile/settings/logout (or guest sign-in) in normal flow, content below. -->
@@ -43,8 +38,7 @@
     {/if}
 </Navbar>
 
-<!-- Left column of the layout; Copilot rail is mounted by +layout.svelte.
-     `reveal` is GSAP-backed and respects prefers-reduced-motion. -->
+<!-- Left column of the layout. `reveal` is GSAP-backed and respects prefers-reduced-motion. -->
 <div
     class={cn(
         "flex w-full min-w-0 grow flex-col pt-10 pb-8 sm:pt-12",
@@ -53,11 +47,7 @@
         // gutter instead of the app's centered content gutter at every breakpoint.
         // The upload flow remains intentionally contained.
         editorOpen ? "px-[var(--content-pad)]" : "px-[var(--content-x)]",
-        copilotOpen
-            ? "lg:pr-[calc(var(--copilot-rail-width)+1.5rem)] xl:pr-[calc(var(--copilot-rail-width-xl)+1.5rem)]"
-            : editorOpen
-              ? "lg:pr-[var(--content-pad)]"
-              : "lg:pr-[var(--content-x)]"
+        editorOpen ? "lg:pr-[var(--content-pad)]" : "lg:pr-[var(--content-x)]"
     )}
 >
     <div

@@ -110,19 +110,13 @@ describe("design-system import boundary", () => {
         expect(manifest).toContain('"dsVersion": "4.0.0"');
         expect(manifest).toContain('"fileCount": 11');
     });
-
-    it("keeps the model picker submitting the cloudflareModel form field", () => {
-        const settingsPage = readFileSync(join(srcDir, "routes", "settings", "+page.svelte"), "utf8");
-        const fieldOccurrences = settingsPage.split('name="cloudflareModel"').length - 1;
-        expect(fieldOccurrences).toBe(1);
-    });
 });
 
 /**
  * Guards the app-owned half of the DS 4.0.0 stylesheet cutover: which DS sheets
- * app.css pulls in and in what order, the two 3.6.3 custom properties app markup
- * still reads, and the stock-control border/focus restorations that must survive
- * the vendored `brand.css` base layer.
+ * app.css pulls in and in what order, the 3.6.3 `--ease` custom property app
+ * markup still reads, and the stock-control border/focus restorations that must
+ * survive the vendored `brand.css` base layer.
  */
 const appCss = readFileSync(join(srcDir, "app.css"), "utf8");
 /** app.css with whitespace runs collapsed, so these assertions survive reformatting. */
@@ -131,7 +125,7 @@ const compactAppCss = appCss.replace(/\s+/g, " ");
 describe("DS 4.0.0 stylesheet cutover", () => {
     it("imports exactly the DS 4.0.0 sheets, theme → brand → animations, then app layers", () => {
         expect(compactAppCss).toContain(
-            '@import "tailwindcss"; @import "./lib/ds/styles/theme.css"; @import "./lib/ds/styles/brand.css"; @import "./lib/ds/styles/animations.css"; @import "tw-animate-css"; @import "./lib/styles/chat-animations.css";'
+            '@import "tailwindcss"; @import "./lib/ds/styles/theme.css"; @import "./lib/ds/styles/brand.css"; @import "./lib/ds/styles/animations.css"; @import "tw-animate-css";'
         );
         // The full DS sheet set app.css pulls in: an equality (not a contains) so a
         // reintroduced 3.6.3 sheet fails here as loudly as a missing 4.0.0 one.
@@ -141,21 +135,19 @@ describe("DS 4.0.0 stylesheet cutover", () => {
         expect(importedDsSheets).toEqual(["theme", "brand", "animations"]);
     });
 
-    it("bridges the 3.6.3 custom properties the app markup still reads", () => {
-        expect(compactAppCss).toContain("--glass-blur-soft: 4px;");
+    it("bridges the 3.6.3 --ease custom property the app markup still reads", () => {
         expect(compactAppCss).toContain("--ease: var(--motion-ease);");
+        expect(compactAppCss).not.toContain("--glass-blur-soft");
     });
 
     it("keeps the blanket border reset restored on .border and stock controls", () => {
         expect(compactAppCss).toContain("@apply border-none;");
-        expect(compactAppCss).toContain(
-            '.border, [data-slot="input"], [data-slot="select-trigger"] { --tw-border-style: solid; }'
-        );
+        expect(compactAppCss).toContain('.border, [data-slot="input"] { --tw-border-style: solid; }');
     });
 
     it("keeps stock fields on the app surface when focused", () => {
         expect(compactAppCss).toContain(
-            '[data-slot="input"]:focus-visible:not(.field-entry), [data-slot="select-trigger"]:focus-visible:not(.field-entry) { background-color: var(--background); color: var(--foreground); }'
+            '[data-slot="input"]:focus-visible:not(.field-entry) { background-color: var(--background); color: var(--foreground); }'
         );
     });
 
@@ -168,8 +160,7 @@ describe("DS 4.0.0 stylesheet cutover", () => {
         // same (0,2,0) specificity, so source order keeps them on --foreground
         // instead of inheriting the button reset's `inherit`.
         const buttonResetIndex = compactAppCss.indexOf(":where(button,");
-        const fieldInkRule =
-            '[data-slot="input"]:focus-visible, [data-slot="select-trigger"]:focus-visible { color: var(--foreground); }';
+        const fieldInkRule = '[data-slot="input"]:focus-visible { color: var(--foreground); }';
         const fieldInkIndex = compactAppCss.indexOf(fieldInkRule);
         expect(buttonResetIndex).toBeGreaterThan(-1);
         expect(fieldInkIndex).toBeGreaterThan(buttonResetIndex);
