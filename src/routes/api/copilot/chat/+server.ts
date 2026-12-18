@@ -181,7 +181,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
     // connected account is REQUIRED: respond 412 with a connect link so the
     // Copilot UI can render a "Connect your Cloudflare account" CTA instead of a
     // generic error. Gated BEFORE the rate limit so an unconnected user never
-    // burns a rate-limit unit (matches day-zero / invoice-generator ordering).
+    // burns a rate-limit unit (matches invoice-generator ordering).
     const encryptionKey = env.TOKEN_ENCRYPTION_KEY;
     const resolved =
         db && encryptionKey
