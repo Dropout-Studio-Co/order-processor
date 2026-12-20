@@ -105,9 +105,9 @@ describe("design-system import boundary", () => {
         expect(vendored).toEqual([...dsSurfaceFiles].sort());
     });
 
-    it("pins the ds-design-system@4.0.0 manifest", () => {
+    it("pins the ds-design-system@4.1.0 manifest", () => {
         const manifest = readFileSync(join(repoRoot, "vendor", "ds-design-system", "manifest.json"), "utf8");
-        expect(manifest).toContain('"dsVersion": "4.0.0"');
+        expect(manifest).toContain('"dsVersion": "4.1.0"');
         expect(manifest).toContain('"fileCount": 11');
     });
 });
